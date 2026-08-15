@@ -290,14 +290,19 @@ def main() -> int:
             LOG.info("%-8s %-6s %8s %10s %14s", "subject", "mod", "arrays",
                      "SOZ nodes", "configurations")
             weak = []
+            null_spaces = {}
+            joint = 1
             for d in data:
                 ns = null_space_size(d["arrays"], d["soz"])
                 total = ns["total_configurations"]
+                null_spaces[d["subject"]] = ns
+                joint *= max(total, 1)
                 LOG.info("%-8s %-6s %8d %10d %14s", d["subject"], d["modality"],
                          len(d["arrays"]), int(d["soz"].sum()),
                          f"{total:,}" if total < 10 ** 12 else f"{total:.2e}")
                 if total < 20:
                     weak.append((d["subject"], total, ns["per_array"]))
+            LOG.info("joint null space across subjects: %.2e", joint)
             if weak:
                 LOG.warning("  subjects with a nearly degenerate null space:")
                 for sub, total, per in weak:
@@ -305,6 +310,14 @@ def main() -> int:
                              if v["n_translations"] <= 2 and v["n_soz"] > 0}
                     LOG.warning("    sub-%s: %d configuration(s); constrained arrays "
                                 "%s", sub, total, tight)
+            zero_var = [d["subject"] for d in data
+                        if null_spaces[d["subject"]]["total_configurations"] == 1]
+            if zero_var:
+                LOG.warning("  ACCEPTED LIMITATION (D-003 개정 1): sub-%s contribute no "
+                            "permutation variation.", ", sub-".join(zero_var))
+                LOG.warning("  They remain in the observed effect-size analysis; the "
+                            "null draws its variance from the other %d subjects.",
+                            len(data) - len(zero_var))
         LOG.info("")
         LOG.info("To execute the confirmatory run:")
         LOG.info("    python scripts/04_hypothesis_A.py --go --block <group|shaft>")
@@ -315,6 +328,13 @@ def main() -> int:
                     "ec_source": args.ec_source,
                     "polarity_gate": gate,
                     "blocks_per_subject": _block_counts(args.subjects, root),
+                    "null_space": {
+                        s: {"total_configurations": v["total_configurations"],
+                            "per_array": v["per_array"]}
+                        for s, v in (null_spaces.items()
+                                     if args.block == DEFAULT_SCHEME else {}.items())},
+                    "zero_variation_subjects": (
+                        zero_var if args.block == DEFAULT_SCHEME else []),
                     "denominators": dens.to_dict("records"),
                     "synthetic_validation": validation,
                     "confirmatory_executed": False,

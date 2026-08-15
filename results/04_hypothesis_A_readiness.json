@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-08-15T11:07:04+00:00",
-    "git_commit": "092e50bc0f2a9fc90df5931142e126df7d465653-dirty",
+    "timestamp_utc": "2026-08-15T11:52:11+00:00",
+    "git_commit": "c0312420bf16f184f764040bb72e72d772032458-dirty",
     "streef_version": "0.1.0",
     "python": "3.13.9",
     "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
@@ -66,6 +66,523 @@
       8
     ]
   },
+  "null_space": {
+    "01": {
+      "total_configurations": 2625,
+      "per_array": {
+        "T": {
+          "n_translations": 1,
+          "n_soz": 17,
+          "shape": "4x8",
+          "n_present": 32
+        },
+        "P": {
+          "n_translations": 7,
+          "n_soz": 3,
+          "shape": "2x8",
+          "n_present": 16
+        },
+        "OT": {
+          "n_translations": 5,
+          "n_soz": 12,
+          "shape": "4x8",
+          "n_present": 32
+        },
+        "sTm": {
+          "n_translations": 3,
+          "n_soz": 2,
+          "shape": "2x4",
+          "n_present": 7
+        },
+        "vT": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 6
+        },
+        "sTa": {
+          "n_translations": 5,
+          "n_soz": 2,
+          "shape": "1x8",
+          "n_present": 6
+        },
+        "sTv": {
+          "n_translations": 5,
+          "n_soz": 1,
+          "shape": "1x8",
+          "n_present": 5
+        }
+      }
+    },
+    "02": {
+      "total_configurations": 9,
+      "per_array": {
+        "T": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "4x8",
+          "n_present": 32
+        },
+        "sToa": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "2x4",
+          "n_present": 8
+        },
+        "vT": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 8
+        },
+        "sTv": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 7
+        },
+        "sTm": {
+          "n_translations": 3,
+          "n_soz": 2,
+          "shape": "1x4",
+          "n_present": 4
+        },
+        "sTa": {
+          "n_translations": 3,
+          "n_soz": 2,
+          "shape": "1x4",
+          "n_present": 4
+        },
+        "sTov": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 8
+        }
+      }
+    },
+    "03": {
+      "total_configurations": 2,
+      "per_array": {
+        "F#1": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "4x8",
+          "n_present": 32
+        },
+        "F#2": {
+          "n_translations": 2,
+          "n_soz": 4,
+          "shape": "4x8",
+          "n_present": 29
+        }
+      }
+    },
+    "04": {
+      "total_configurations": 520,
+      "per_array": {
+        "T": {
+          "n_translations": 13,
+          "n_soz": 2,
+          "shape": "2x8",
+          "n_present": 15
+        },
+        "IH": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "2x8",
+          "n_present": 10
+        },
+        "F": {
+          "n_translations": 8,
+          "n_soz": 8,
+          "shape": "4x8",
+          "n_present": 31
+        },
+        "sF": {
+          "n_translations": 1,
+          "n_soz": 4,
+          "shape": "2x4",
+          "n_present": 6
+        },
+        "sT": {
+          "n_translations": 5,
+          "n_soz": 1,
+          "shape": "1x8",
+          "n_present": 5
+        }
+      }
+    },
+    "05": {
+      "total_configurations": 280,
+      "per_array": {
+        "T": {
+          "n_translations": 14,
+          "n_soz": 6,
+          "shape": "4x8",
+          "n_present": 32
+        },
+        "F": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "2x4",
+          "n_present": 8
+        },
+        "vT": {
+          "n_translations": 5,
+          "n_soz": 3,
+          "shape": "1x8",
+          "n_present": 7
+        },
+        "sTa": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 6
+        },
+        "sTv": {
+          "n_translations": 4,
+          "n_soz": 2,
+          "shape": "1x8",
+          "n_present": 5
+        }
+      }
+    },
+    "06": {
+      "total_configurations": 6,
+      "per_array": {
+        "AR": {
+          "n_translations": 3,
+          "n_soz": 4,
+          "shape": "1x10",
+          "n_present": 8
+        },
+        "AHR": {
+          "n_translations": 1,
+          "n_soz": 3,
+          "shape": "1x8",
+          "n_present": 6
+        },
+        "GPR": {
+          "n_translations": 1,
+          "n_soz": 4,
+          "shape": "1x10",
+          "n_present": 6
+        },
+        "PHR": {
+          "n_translations": 2,
+          "n_soz": 3,
+          "shape": "1x9",
+          "n_present": 6
+        },
+        "YFR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 9
+        },
+        "XFR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 9
+        }
+      }
+    },
+    "07": {
+      "total_configurations": 4,
+      "per_array": {
+        "AR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 6
+        },
+        "AHR": {
+          "n_translations": 2,
+          "n_soz": 3,
+          "shape": "1x10",
+          "n_present": 6
+        },
+        "GPR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 2
+        },
+        "PHR": {
+          "n_translations": 2,
+          "n_soz": 1,
+          "shape": "1x8",
+          "n_present": 2
+        },
+        "GPL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 6
+        },
+        "TML": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x6",
+          "n_present": 5
+        },
+        "AL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 8
+        },
+        "AHL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 4
+        },
+        "PHL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 4
+        },
+        "FL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x6",
+          "n_present": 4
+        }
+      }
+    },
+    "08": {
+      "total_configurations": 336,
+      "per_array": {
+        "AR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 4
+        },
+        "AHR": {
+          "n_translations": 3,
+          "n_soz": 2,
+          "shape": "1x10",
+          "n_present": 5
+        },
+        "PHR": {
+          "n_translations": 7,
+          "n_soz": 1,
+          "shape": "1x10",
+          "n_present": 7
+        },
+        "AIR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 6
+        },
+        "IPR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 5
+        },
+        "TLR": {
+          "n_translations": 4,
+          "n_soz": 4,
+          "shape": "1x8",
+          "n_present": 7
+        },
+        "ALR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x6",
+          "n_present": 6
+        },
+        "OPR": {
+          "n_translations": 4,
+          "n_soz": 2,
+          "shape": "1x6",
+          "n_present": 5
+        },
+        "PLR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 5
+        }
+      }
+    },
+    "10": {
+      "total_configurations": 20,
+      "per_array": {
+        "AR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x12",
+          "n_present": 8
+        },
+        "AHR": {
+          "n_translations": 1,
+          "n_soz": 8,
+          "shape": "1x12",
+          "n_present": 10
+        },
+        "PHR": {
+          "n_translations": 1,
+          "n_soz": 5,
+          "shape": "1x12",
+          "n_present": 9
+        },
+        "MR": {
+          "n_translations": 4,
+          "n_soz": 4,
+          "shape": "1x8",
+          "n_present": 7
+        },
+        "PAR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 5
+        },
+        "POR": {
+          "n_translations": 5,
+          "n_soz": 4,
+          "shape": "1x12",
+          "n_present": 9
+        },
+        "TPR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 5
+        },
+        "OR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 5
+        },
+        "IPR": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 10
+        }
+      }
+    },
+    "11": {
+      "total_configurations": 1,
+      "per_array": {
+        "FOL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x10",
+          "n_present": 4
+        },
+        "ROL": {
+          "n_translations": 1,
+          "n_soz": 3,
+          "shape": "1x8",
+          "n_present": 5
+        },
+        "SOL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 6
+        },
+        "POL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x8",
+          "n_present": 6
+        },
+        "AIL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x15",
+          "n_present": 8
+        },
+        "COL": {
+          "n_translations": 1,
+          "n_soz": 8,
+          "shape": "1x10",
+          "n_present": 8
+        },
+        "MIL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x15",
+          "n_present": 2
+        },
+        "PIL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x15",
+          "n_present": 8
+        }
+      }
+    },
+    "12": {
+      "total_configurations": 1,
+      "per_array": {
+        "ACL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x12",
+          "n_present": 4
+        },
+        "AL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x12",
+          "n_present": 8
+        },
+        "MIL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x15",
+          "n_present": 6
+        },
+        "IPL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x15",
+          "n_present": 6
+        },
+        "TIL": {
+          "n_translations": 1,
+          "n_soz": 4,
+          "shape": "1x10",
+          "n_present": 6
+        },
+        "AHL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x12",
+          "n_present": 7
+        },
+        "PHL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x12",
+          "n_present": 8
+        },
+        "FOL": {
+          "n_translations": 1,
+          "n_soz": 0,
+          "shape": "1x15",
+          "n_present": 13
+        }
+      }
+    }
+  },
+  "zero_variation_subjects": [
+    "11",
+    "12"
+  ],
   "denominators": [
     {
       "subject": "01",
@@ -185,7 +702,7 @@
     "powered_p": 0.001996007984031936,
     "deterministic": true,
     "glmm_fitted": true,
-    "glmm_synthetic_or": 4.065456694636194,
+    "glmm_synthetic_or": 4.065456731751815,
     "passed": true
   },
   "confirmatory_executed": false,
