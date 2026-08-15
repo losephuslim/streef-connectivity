@@ -173,26 +173,56 @@ def test_frozen_constants_are_what_the_plan_says():
 
 # ----------------------------------------------------------- hypothesis C -----
 
-def test_hypothesis_c_finds_a_planted_outflow_bias():
+def _c_fixture(p_outflow, p_inflow, seed, n_subjects=5, n_units=40):
+    """A directional table shaped like the real one.
+
+    Critically, a stimulus pair carries **one** SOZ label. Direction i->j is
+    measured by a pure pair containing i (here ``Pi``) responding at j; direction
+    j->i by a different pair containing j (``Pj``) responding at i. An earlier
+    fixture put both labels on one pair -- impossible in real data -- and so
+    validated the very bug it was meant to catch.
+    """
     import pandas as pd
 
+    rng = np.random.default_rng(seed)
+    rows = []
+    for s in range(n_subjects):
+        for u in range(n_units):
+            i, j = f"S{s}i{u}", f"S{s}j{u}"      # i is SOZ, j is not
+            rows.append({"subject": f"S{s}", "pair": f"{i}-{i}b", "site": "",
+                         "source_a": i, "source_b": f"{i}b", "target": j,
+                         "source_pure": True, "source_soz": True, "target_soz": False,
+                         "sc_a_target": 1, "sc_b_target": 0,
+                         "detected": rng.random() < p_outflow})
+            rows.append({"subject": f"S{s}", "pair": f"{j}-{j}b", "site": "",
+                         "source_a": j, "source_b": f"{j}b", "target": i,
+                         "source_pure": True, "source_soz": False, "target_soz": True,
+                         "sc_a_target": 1, "sc_b_target": 0,
+                         "detected": rng.random() < p_inflow})
+    return pd.DataFrame(rows)
+
+
+def test_hypothesis_c_unit_is_the_electrode_pair_not_the_stimulus_pair():
+    """Regression test for the bug that made the first C run compute nothing.
+
+    A stimulus pair has a fixed SOZ label, so keying the directional unit on
+    (pair, target) can never assemble both directions of one edge. The unit must
+    be the electrode pair, measured by two different stimulus pairs.
+    """
     from streef.statistics import hypothesis_c_test
 
-    rng = np.random.default_rng(0)
-    rows = []
-    for s in range(5):
-        for u in range(40):
-            outflow_detected = rng.random() < 0.80     # planted SOZ -> non-SOZ bias
-            inflow_detected = rng.random() < 0.30
-            rows += [
-                {"subject": f"S{s}", "pair": f"P{u}", "target": f"T{u}",
-                 "source_pure": True, "source_soz": True, "target_soz": False,
-                 "detected": outflow_detected},
-                {"subject": f"S{s}", "pair": f"P{u}", "target": f"T{u}",
-                 "source_pure": True, "source_soz": False, "target_soz": True,
-                 "detected": inflow_detected},
-            ]
-    res = hypothesis_c_test(pd.DataFrame(rows))
+    res = hypothesis_c_test(_c_fixture(0.8, 0.3, seed=1))
+    assert res["fitted"], res.get("reason")
+    assert res["n_both_directions"] > 0, (
+        "no electrode pair was measurable in both directions -- the unit "
+        "definition has regressed to the stimulus pair"
+    )
+
+
+def test_hypothesis_c_finds_a_planted_outflow_bias():
+    from streef.statistics import hypothesis_c_test
+
+    res = hypothesis_c_test(_c_fixture(0.8, 0.3, seed=1))
     assert res["fitted"]
     assert res["n_discordant"] > 20
     assert res["proportion_outflow"] > 0.6
@@ -200,26 +230,33 @@ def test_hypothesis_c_finds_a_planted_outflow_bias():
 
 
 def test_hypothesis_c_is_null_under_symmetry():
-    import pandas as pd
-
     from streef.statistics import hypothesis_c_test
 
-    rng = np.random.default_rng(1)
-    rows = []
-    for s in range(5):
-        for u in range(40):
-            rows += [
-                {"subject": f"S{s}", "pair": f"P{u}", "target": f"T{u}",
-                 "source_pure": True, "source_soz": True, "target_soz": False,
-                 "detected": rng.random() < 0.5},
-                {"subject": f"S{s}", "pair": f"P{u}", "target": f"T{u}",
-                 "source_pure": True, "source_soz": False, "target_soz": True,
-                 "detected": rng.random() < 0.5},
-            ]
-    res = hypothesis_c_test(pd.DataFrame(rows))
+    res = hypothesis_c_test(_c_fixture(0.5, 0.5, seed=2))
     assert res["fitted"]
     assert res["binomial_p"] > 0.05
     assert 0.35 < res["proportion_outflow"] < 0.65
+
+
+def test_hypothesis_c_detects_a_planted_inflow_bias():
+    """The test must be able to report asymmetry in the other direction too."""
+    from streef.statistics import hypothesis_c_test
+
+    res = hypothesis_c_test(_c_fixture(0.25, 0.80, seed=3))
+    assert res["fitted"]
+    assert res["proportion_outflow"] < 0.4
+    assert res["binomial_p"] < 0.01
+
+
+def test_hypothesis_c_ignores_structurally_unconnected_links():
+    """Only SC=1 links are in scope (frozen plan §3-C)."""
+    from streef.statistics import hypothesis_c_test
+
+    df = _c_fixture(0.8, 0.3, seed=4)
+    df["sc_a_target"] = 0
+    res = hypothesis_c_test(df)
+    assert not res["fitted"]
+    assert "SC=1" in res["reason"]
 
 
 def test_hypothesis_c_ignores_impure_source_pairs():

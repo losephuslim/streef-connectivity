@@ -153,3 +153,48 @@ sensitivity/exploratory로만 두며 confirmatory에 사용하지 않는다.
 sub-06·07·03도 각각 6·4·2개 배치로 기여가 미미하다.
 
 **재동결:** 이 규칙은 A·C 결과 확인 전에 확정되었으며, 이후 변경하지 않는다.
+
+---
+
+## BUG-C-001 · 가설 C 첫 confirmatory 실행의 소프트웨어 버그 — 2026-08-15
+
+**상태: 수정 완료, corrective rerun은 사용자 승인 대기 중.**
+개정 2 "confirmatory run의 의미" 절차 (1)보존 → (2)문서화 → (3)보고 → (4)승인 후 재실행을 따른다.
+
+**증상:** `python scripts/05_hypothesis_C.py --go --ec-source concordant` 실행 결과가
+`discordant pairs 0 | p=nan`, JSON은 `{"fitted": false, "reason": "no discordant pairs",
+"n_both_directions": 0}`. **검정이 수행되지 않았다.**
+
+**원인:** `statistics.hypothesis_c_test`가 방향 단위(unit)를 `(subject, 자극쌍, target)`으로
+키잉했다. **고정된 자극쌍의 SOZ 라벨은 구성상 상수**이므로 한 unit이 outflow와 inflow를 동시에
+가질 수 없고, "양방향 측정 가능"을 찾는 pivot이 전부 탈락한다.
+실측: 20,437개 unit 중 `source_soz`가 2개 이상인 것 **0개**.
+
+동결 계획서 §3-C의 정의는 다르다 — "전극쌍 (i,j)의 방향 i→j = **i를 포함한** 라벨 일치 순수
+자극쌍 → j의 반응". 단위는 **전극쌍 (i,j)** 이고, 두 방향은 **서로 다른 두 자극쌍**이 측정한다.
+
+**합성 검증이 왜 못 잡았나 (더 중요한 교훈):** 합성 fixture가 코드와 **같은 오해를 공유**했다.
+하나의 `pair`에 `source_soz=True`와 `False` 행을 모두 넣었는데, 이는 실데이터에서 불가능한 구조다.
+따라서 검증은 버그를 잡은 게 아니라 **버그를 재확인**했다. 합성 데이터는 실데이터의 제약을
+반영해야 하며, 그렇지 않으면 검증이 아니라 자기확인이 된다.
+
+**과학적 영향: 없음 (블라인딩 유지).** 산출된 결과는 "계산 불가"뿐이며 **방향 비대칭 분포는
+관측되지 않았다.** 따라서 결과를 본 뒤 방법을 바꾸는 상황이 아니고, corrective rerun은
+블라인드 상태에서의 최초 실행과 동등하다.
+
+**보존물:** `results/05_hypothesis_C_CONFIRMATORY_concordant.json`,
+`results/05_hypothesis_C_directional_concordant.csv`,
+`results/logs/05_hypothesis_C_<timestamp>Z.log` — 삭제하지 않는다.
+
+**수정:** 단위를 전극쌍으로 교정. 각 순수 자극쌍 → target 행에서 SC=1인 접촉별 방향 간선을 만들고,
+(i→j)와 (j→i)가 모두 존재하는 전극쌍만 unit으로 삼는다. 편측 SOZ만 대비에 포함.
+
+**회귀 테스트:** `test_hypothesis_c_unit_is_the_electrode_pair_not_the_stimulus_pair` —
+자극쌍 키잉으로 되돌아가면 실패한다. fixture도 실데이터 구조(자극쌍당 SOZ 라벨 1개)로 교체했고,
+inflow 편향 탐지·SC=0 배제 테스트를 추가했다. 전체 109개 통과.
+
+**재실행 시 분모 (프로토콜·SC·SOZ만 사용, 블라인드 아님):** 양방향 측정 가능한 편측 SOZ 전극쌍
+**1,243개** (10명; 감사의 1,305개와 정합). 환자별: 01=605, 05=167, 04=118, 03=103, 11=76,
+08=68, 10=58, 12=20, 06=15, 02=13.
+
+**미결:** 사용자 승인 후에만 corrective rerun.

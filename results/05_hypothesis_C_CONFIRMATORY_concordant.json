@@ -1,0 +1,28 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T12:16:55+00:00",
+    "git_commit": "239bafa7d38547ade2df34b674eda27d908236d3-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "05_hypothesis_C",
+    "mode": "CONFIRMATORY"
+  },
+  "role": "PRIMARY CONFIRMATORY",
+  "ec_source": "concordant",
+  "result": {
+    "fitted": false,
+    "reason": "no discordant pairs",
+    "n_both_directions": 0
+  },
+  "confirmatory_executed": true,
+  "interpretation_boundary": "Positive means: SPES-derived directional response asymmetry aligns with the SOZ -> non-SOZ orientation. It does NOT mean seizures flow outward from the SOZ."
+}

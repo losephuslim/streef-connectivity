@@ -455,39 +455,69 @@ def hypothesis_c_test(directional: pd.DataFrame, unblind: bool = True) -> dict:
     if df.empty:
         return {"fitted": False, "reason": "no pure-source directional measurements"}
 
-    # Collapse to one call per (subject, source pair, target).
-    calls = (df.groupby(["subject", "pair", "target", "source_soz", "target_soz"],
-                        dropna=False)["detected"].any().reset_index())
+    # ---- directed electrode-level edges -------------------------------------
+    # The measured unit is "pure stim pair -> channel", but the *edge* under test
+    # is the electrode pair (i, j): direction i->j is any pure pair CONTAINING i
+    # responding at j, and j->i is any pure pair containing j responding at i
+    # (frozen plan §3-C). Keying on the stimulus pair instead makes both
+    # directions of one edge impossible, because a fixed pair carries a fixed SOZ
+    # label -- the defect this structure exists to prevent.
+    rows = []
+    for _, r in df.iterrows():
+        soz_src = bool(r["source_soz"])
+        for src, sc_flag in ((r["source_a"], r.get("sc_a_target", 1)),
+                             (r["source_b"], r.get("sc_b_target", 1))):
+            if src == r["target"] or int(sc_flag) != 1:
+                continue          # structurally unconnected links are out of scope
+            rows.append({"subject": r["subject"], "src": src, "dst": r["target"],
+                         "src_soz": soz_src, "dst_soz": bool(r["target_soz"]),
+                         "detected": bool(r["detected"])})
+    if not rows:
+        return {"fitted": False, "reason": "no SC=1 pure-source directed measurements"}
 
+    edges = (pd.DataFrame(rows)
+             .groupby(["subject", "src", "dst", "src_soz", "dst_soz"], dropna=False)
+             ["detected"].any().reset_index())
+
+    # ---- pair up the two directions of each electrode pair ------------------
+    key = edges.set_index(["subject", "src", "dst"])
     records = []
-    for (subject, _pair, _target), g in calls.groupby(["subject", "pair", "target"]):
-        # Unilateral only: exactly one side of the measured link is SOZ.
-        uni = g[g["source_soz"].astype(bool) != g["target_soz"].astype(bool)]
-        if uni.empty:
+    seen = set()
+    for (subject, i, j), row in key.iterrows():
+        if (subject, j, i) in seen or (subject, i, j) in seen:
             continue
-        for _, row in uni.iterrows():
-            records.append({
-                "subject": subject,
-                "unit": f"{_pair}->{_target}",
-                "outflow": bool(row["source_soz"]),   # SOZ source -> non-SOZ target
-                "detected": bool(row["detected"]),
-            })
+        try:
+            back = key.loc[(subject, j, i)]
+        except KeyError:
+            continue                      # measurable in one direction only
+        seen.add((subject, i, j))
+        seen.add((subject, j, i))
+        soz_i, soz_j = bool(row["src_soz"]), bool(back["src_soz"])
+        if soz_i == soz_j:
+            continue                      # unilateral-SOZ pairs only
+        records.append({
+            "subject": subject, "unit": f"{min(i, j)}|{max(i, j)}",
+            "forward_detected": bool(row["detected"]),
+            "backward_detected": bool(back["detected"]),
+            "forward_is_outflow": soz_i,
+        })
     units = pd.DataFrame(records)
     if units.empty:
-        return {"fitted": False, "reason": "no unilateral-SOZ directional units"}
+        return {"fitted": False,
+                "reason": "no unilateral-SOZ electrode pairs measurable in both directions",
+                "n_directed_edges": int(len(edges))}
 
-    # Discordance: same unit measurable both ways with opposite outcomes.
-    pivot = (units.pivot_table(index=["subject", "unit"], columns="outflow",
-                               values="detected", aggfunc="any"))
-    if True not in pivot.columns or False not in pivot.columns:
-        return {"fitted": False, "reason": "units are not measurable in both directions",
-                "n_units": int(len(pivot))}
-    both = pivot.dropna()
-    disc = both[both[True] != both[False]].reset_index()
+    both = units
+    disc = both[both["forward_detected"] != both["backward_detected"]].copy()
     if disc.empty:
-        return {"fitted": False, "reason": "no discordant pairs", "n_both_directions": int(len(both))}
+        return {"fitted": False, "reason": "no discordant pairs",
+                "n_both_directions": int(len(both))}
+    # The responding direction is the outflow one when the detected side is the
+    # SOZ-source side.
+    disc["outflow_wins"] = np.where(disc["forward_detected"],
+                                    disc["forward_is_outflow"],
+                                    ~disc["forward_is_outflow"]).astype(int)
 
-    disc["outflow_wins"] = disc[True].astype(int)
     n, k = len(disc), int(disc["outflow_wins"].sum())
 
     from scipy import stats as sps

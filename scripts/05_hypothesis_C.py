@@ -30,6 +30,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import sys
 
 import numpy as np
 import pandas as pd
@@ -41,8 +42,11 @@ from streef.channel_mapping import build_channel_map, load_sc
 from streef.io import dataset_root, find_runs
 from streef.statistics import hypothesis_c_test
 
-LOG = setup_logging("05_hypothesis_C")
+LOG = setup_logging("05_hypothesis_C", preserve="--go" in sys.argv)
 COHORT = RESULTS / "cohort"
+
+
+IDS = {"subject": str, "run": str}
 
 
 def load_pooled(sub: str) -> pd.DataFrame:
@@ -51,7 +55,50 @@ def load_pooled(sub: str) -> pd.DataFrame:
         raise SystemExit(
             f"no cached detections for sub-{sub}. Run scripts/03_hypothesis_B.py first."
         )
-    return pd.concat([pd.read_csv(p) for p in parts], ignore_index=True)
+    return pd.concat([pd.read_csv(p, dtype=IDS) for p in parts], ignore_index=True)
+
+
+def load_concordant(sub: str) -> pd.DataFrame:
+    """Detections restricted to cells where both polarities agree.
+
+    Polarity is not direction: ``T01-T02`` and ``T02-T01`` are the same source
+    pair driven with opposite current, so both belong to the same directional
+    measurement. The concordance rule therefore applies *within* a source pair,
+    exactly as it does for the undirected EC matrix, and direction still comes
+    from which pair was stimulated versus which channel responded.
+
+    A discordant cell is dropped as **not measured**, never recorded as absent --
+    scoring polarity instability as "no response" would manufacture directional
+    asymmetry out of measurement noise, which is precisely what C is testing for.
+    """
+    parts = sorted(COHORT.glob(f"sub-{sub}_run-*_polarity.csv"))
+    if not parts:
+        raise SystemExit(
+            f"no cached polarity detections for sub-{sub}. "
+            "Run scripts/03_hypothesis_B.py first."
+        )
+    df = pd.concat([pd.read_csv(p, dtype=IDS) for p in parts], ignore_index=True)
+    df = df[df["reason"] != "stimulated_channel"]
+
+    wide = df.pivot_table(index=["subject", "run", "pair", "target", "target_index"],
+                          columns="polarity", values="detected", aggfunc="first")
+    if not {"A", "B"} <= set(wide.columns):
+        raise SystemExit(f"sub-{sub}: both polarities are required for concordant EC")
+    both = wide.dropna(subset=["A", "B"])
+    concordant = both[both["A"] == both["B"]].reset_index()
+
+    amps = (df.groupby(["subject", "run", "pair", "target", "target_index"])
+              .agg(n1_amplitude_uv=("n1_amplitude_uv", "mean"),
+                   n1_latency_ms=("n1_latency_ms", "mean")).reset_index())
+    out = concordant.merge(amps, on=["subject", "run", "pair", "target",
+                                     "target_index"], how="left")
+    out["detected"] = out["A"].astype(bool)
+    out["source_a"] = out["pair"].str.split("-").str[0]
+    out["source_b"] = out["pair"].str.split("-").str[1]
+    out["site"] = out["pair"]
+    out["polarity"] = "concordant"
+    out["reason"] = ""
+    return out.drop(columns=["A", "B"])
 
 
 def source_purity_table(subjects, root) -> pd.DataFrame:
@@ -158,9 +205,14 @@ def validate_machinery() -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--subjects", nargs="*", default=list(config.HYPOTHESIS_C_SUBJECTS))
+    ap.add_argument("--ec-source", default="concordant",
+                    choices=("concordant", "pooled"),
+                    help="concordant is primary (the polarity gate failed); "
+                         "pooled is sensitivity only")
     ap.add_argument("--go", action="store_true",
                     help="perform the single sanctioned confirmatory run")
     args = ap.parse_args()
+    loader = load_concordant if args.ec_source == "concordant" else load_pooled
 
     root = dataset_root()
     LOG.info("=== HYPOTHESIS C ===")
@@ -168,7 +220,8 @@ def main() -> int:
     LOG.info("subjects  : %d (excluded: %s)", len(args.subjects),
              ", ".join(config.HYPOTHESIS_C_EXCLUDED))
     LOG.info("source    : stimulus PAIR, pure pairs only (both contacts same SOZ label)")
-    LOG.info("EC source : recomputed from raw SPES -- the published EC is symmetrised")
+    LOG.info("EC source : %s, recomputed from raw SPES -- the published EC is "
+             "symmetrised and cannot answer this", args.ec_source)
 
     purity = source_purity_table(args.subjects, root)
     write_table(purity, RESULTS / "05_hypothesis_C_denominators.csv")
@@ -219,7 +272,7 @@ def main() -> int:
     for sub in args.subjects:
         paths = find_runs(sub, root)[0]
         cmap = build_channel_map(paths, root)
-        parts.append(build_directional_table(load_pooled(sub), cmap,
+        parts.append(build_directional_table(loader(sub), cmap,
                                              load_sc(sub, root), cmap.soz_mask()))
     directional = pd.concat(parts, ignore_index=True)
     directional["real_data"] = True
@@ -230,15 +283,19 @@ def main() -> int:
                 result.get("proportion_outflow", float("nan")),
                 result.get("binomial_p", float("nan")))
 
-    write_table(directional, RESULTS / "05_hypothesis_C_directional.csv")
+    tag = args.ec_source
+    write_table(directional, RESULTS / f"05_hypothesis_C_directional_{tag}.csv")
     write_json({"provenance": provenance({"script": "05_hypothesis_C",
                                           "mode": "CONFIRMATORY"}),
+                "role": ("PRIMARY CONFIRMATORY" if tag == "concordant"
+                         else "SENSITIVITY (pooled EC)"),
+                "ec_source": tag,
                 "result": result, "confirmatory_executed": True,
                 "interpretation_boundary": (
                     "Positive means: SPES-derived directional response asymmetry "
                     "aligns with the SOZ -> non-SOZ orientation. It does NOT mean "
                     "seizures flow outward from the SOZ.")},
-               RESULTS / "05_hypothesis_C_CONFIRMATORY.json")
+               RESULTS / f"05_hypothesis_C_CONFIRMATORY_{tag}.json")
     return 0
 
 
