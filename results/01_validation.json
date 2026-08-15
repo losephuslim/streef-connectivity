@@ -1,0 +1,27 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T04:10:26+00:00",
+    "git_commit": "HEAD-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "01_validate_data"
+  },
+  "n_runs": 18,
+  "problems": [],
+  "passed": true,
+  "exclusion_totals": {
+    "artefact_overlap": 473,
+    "boundary_start_before_recording": 1
+  },
+  "max_reader_disagreement_uv": 4.547473508864641e-13,
+  "summary_table": "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\results\\01_validation_summary.csv"
+}

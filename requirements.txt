@@ -1,0 +1,15 @@
+# STReEF connectivity pipeline
+# Developed and validated against MNE 1.12.1 / Python 3.13 (MNE standalone).
+# Lower bounds are the versions actually exercised; nothing here is pinned hard
+# so the repository stays installable, but reproduction claims refer to the
+# versions recorded in each run's JSON manifest.
+
+mne>=1.9
+numpy>=2.0
+scipy>=1.13
+pandas>=2.2
+matplotlib>=3.8
+statsmodels>=0.14
+
+# tests
+pytest>=8.0

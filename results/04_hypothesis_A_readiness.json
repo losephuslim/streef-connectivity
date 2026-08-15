@@ -1,0 +1,196 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T04:06:29+00:00",
+    "git_commit": "HEAD-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "04_hypothesis_A",
+    "mode": "dry_run"
+  },
+  "status": "READY FOR HYPOTHESIS A CONFIRMATORY RUN",
+  "subjects": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "10",
+    "11",
+    "12"
+  ],
+  "block_unit": "group",
+  "ec_source": "pooled",
+  "polarity_gate": {
+    "kappa": 0.5803395856004422,
+    "threshold": 0.6,
+    "passed": false,
+    "decision": "DO NOT POOL -- frozen fallback is polarity-agreeing pairs only; any other rule requires HUMAN DECISION #4"
+  },
+  "blocks_per_subject": {
+    "group": [
+      2,
+      2,
+      1,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "shaft": [
+      7,
+      7,
+      1,
+      5,
+      5,
+      6,
+      10,
+      9,
+      9,
+      8,
+      8
+    ]
+  },
+  "denominators": [
+    {
+      "subject": "01",
+      "n_nodes": 104,
+      "n_sc1": 1482,
+      "n_boundary": 669,
+      "n_soz_soz": 205,
+      "n_zero_soz": 608,
+      "n_soz_nodes": 37,
+      "n_blocks": 2
+    },
+    {
+      "subject": "02",
+      "n_nodes": 71,
+      "n_sc1": 498,
+      "n_boundary": 13,
+      "n_soz_soz": 2,
+      "n_zero_soz": 483,
+      "n_soz_nodes": 4,
+      "n_blocks": 2
+    },
+    {
+      "subject": "03",
+      "n_nodes": 61,
+      "n_sc1": 758,
+      "n_boundary": 110,
+      "n_soz_soz": 1,
+      "n_zero_soz": 647,
+      "n_soz_nodes": 4,
+      "n_blocks": 1
+    },
+    {
+      "subject": "04",
+      "n_nodes": 67,
+      "n_sc1": 495,
+      "n_boundary": 133,
+      "n_soz_soz": 23,
+      "n_zero_soz": 339,
+      "n_soz_nodes": 15,
+      "n_blocks": 2
+    },
+    {
+      "subject": "05",
+      "n_nodes": 58,
+      "n_sc1": 527,
+      "n_boundary": 179,
+      "n_soz_soz": 24,
+      "n_zero_soz": 324,
+      "n_soz_nodes": 11,
+      "n_blocks": 2
+    },
+    {
+      "subject": "06",
+      "n_nodes": 44,
+      "n_sc1": 106,
+      "n_boundary": 21,
+      "n_soz_soz": 20,
+      "n_zero_soz": 65,
+      "n_soz_nodes": 14,
+      "n_blocks": 1
+    },
+    {
+      "subject": "07",
+      "n_nodes": 47,
+      "n_sc1": 73,
+      "n_boundary": 8,
+      "n_soz_soz": 3,
+      "n_zero_soz": 62,
+      "n_soz_nodes": 4,
+      "n_blocks": 1
+    },
+    {
+      "subject": "08",
+      "n_nodes": 50,
+      "n_sc1": 336,
+      "n_boundary": 79,
+      "n_soz_soz": 17,
+      "n_zero_soz": 240,
+      "n_soz_nodes": 9,
+      "n_blocks": 1
+    },
+    {
+      "subject": "10",
+      "n_nodes": 68,
+      "n_sc1": 255,
+      "n_boundary": 103,
+      "n_soz_soz": 33,
+      "n_zero_soz": 119,
+      "n_soz_nodes": 21,
+      "n_blocks": 1
+    },
+    {
+      "subject": "11",
+      "n_nodes": 47,
+      "n_sc1": 275,
+      "n_boundary": 104,
+      "n_soz_soz": 33,
+      "n_zero_soz": 138,
+      "n_soz_nodes": 11,
+      "n_blocks": 1
+    },
+    {
+      "subject": "12",
+      "n_nodes": 58,
+      "n_sc1": 134,
+      "n_boundary": 23,
+      "n_soz_soz": 5,
+      "n_zero_soz": 106,
+      "n_soz_nodes": 4,
+      "n_blocks": 1
+    }
+  ],
+  "synthetic_validation": {
+    "null_false_positive_rate": 0.03333333333333333,
+    "null_p_mean": 0.5872305140961859,
+    "powered_statistic": 0.33040742501026527,
+    "powered_p": 0.001996007984031936,
+    "deterministic": true,
+    "glmm_fitted": true,
+    "glmm_synthetic_or": 4.065456636164572,
+    "passed": true
+  },
+  "confirmatory_executed": false,
+  "human_decisions_pending": [
+    "#2 spatial permutation block unit",
+    "#4 polarity gate failed (κ=0.580): choose EC source"
+  ]
+}

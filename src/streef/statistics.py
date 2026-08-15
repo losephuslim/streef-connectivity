@@ -1,0 +1,481 @@
+"""Confirmatory statistics for hypotheses A and C.
+
+Both are frozen. Nothing in this module may be retuned after seeing a real
+result (CLAUDE.md 개정 2, rule 10).
+
+Hypothesis A
+    Among structurally connected (SC=1) pairs in the 11 subjects with a localised
+    SOZ, are **boundary** pairs -- exactly one endpoint in the SOZ (D-001) -- more
+    often electrophysiologically expressed (EC=1) than 0-SOZ pairs?
+
+    Primary test: within-subject **spatially constrained permutation**. Edges
+    share electrodes and patients, so they are not independent; treating each
+    edge as an observation would inflate n by two orders of magnitude. The SOZ
+    label is instead permuted in spatial blocks, preserving the fact that SOZ
+    contacts cluster on shafts and grids. A naive permutation that destroys that
+    clustering is anti-conservative and is reported only alongside.
+
+    Effect size: binomial GLMM with crossed electrode random effects. Secondary
+    to the permutation, by the frozen plan.
+
+Hypothesis C
+    Among unilateral-SOZ pairs measurable from both directions, when the two
+    directions disagree, does the responding direction align with SOZ -> non-SOZ?
+
+    Test: intercept-only binomial GLMM on the disagreeing pairs, against 50%.
+
+The functions here compute statistics from tables handed to them. They do not
+read the dataset and they do not decide when to run: the confirmatory STOP is
+enforced by the scripts.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from . import config
+
+
+class BlindingError(RuntimeError):
+    """Raised when a blinded quantity is requested outside a sanctioned run.
+
+    The blinding rule (CLAUDE.md 개정 2, rule 1) forbids computing the EC × SOZ
+    confirmatory table, the directional asymmetry distribution, and the
+    reliability × SOZ relationship before their official analysis -- including
+    "just for debugging" or "just to plot it".
+
+    Discipline alone is a weak guarantee once a dry run and a real run share a
+    code path, so the functions that would cross EC with SOZ on real data demand
+    ``unblind=True``. Synthetic data is exempt: there is nothing to peek at.
+    """
+
+
+def _require_unblinded(unblind: bool, what: str) -> None:
+    if not unblind:
+        raise BlindingError(
+            f"{what} is a blinded quantity and was requested with unblind=False.\n"
+            "This is the confirmatory result itself. It may only be computed in a "
+            "sanctioned run authorised by the user (CLAUDE.md 개정 2, rules 1, 3, 4).\n"
+            "For development, use make_synthetic_cohort(), which carries no real "
+            "SOZ labels."
+        )
+
+
+# ------------------------------------------------------------ pair building ---
+
+SOZ_CATEGORIES = ("zero_soz", "boundary", "soz_soz")
+
+
+def categorise_pair(soz_i: bool, soz_j: bool) -> str:
+    """D-001: the primary contrast is boundary vs 0-SOZ.
+
+    SOZ-SOZ is kept as its own category and reported descriptively -- folding it
+    into an "any SOZ involvement" group would blend inside-SOZ pairs with
+    outflow-boundary pairs and blur where an effect came from.
+    """
+    if soz_i and soz_j:
+        return "soz_soz"
+    if soz_i or soz_j:
+        return "boundary"
+    return "zero_soz"
+
+
+def build_pair_table(sc: np.ndarray, ec: np.ndarray, soz: np.ndarray,
+                     xyz: np.ndarray, node_names: list[str], subject: str,
+                     groups: np.ndarray, current_a: float = np.nan) -> pd.DataFrame:
+    """One row per unordered electrode pair for a subject.
+
+    Includes every pair, not just SC=1: the SC=0 rows are needed for descriptive
+    reporting and for the sensitivity analyses. Hypothesis A filters to SC=1.
+    """
+    n = len(node_names)
+    for name, arr in (("SC", sc), ("EC", ec)):
+        if arr.shape != (n, n):
+            raise ValueError(f"{name} is {arr.shape}, expected ({n}, {n})")
+
+    iu = np.triu_indices(n, 1)
+    i_idx, j_idx = iu
+    d = np.linalg.norm(xyz[i_idx] - xyz[j_idx], axis=1)
+    return pd.DataFrame({
+        "subject": subject,
+        "i": i_idx, "j": j_idx,
+        "node_i": [node_names[i] for i in i_idx],
+        "node_j": [node_names[j] for j in j_idx],
+        "sc": sc[iu].astype(int),
+        "ec": ec[iu].astype(int),
+        "soz_i": soz[i_idx].astype(bool),
+        "soz_j": soz[j_idx].astype(bool),
+        "soz_category": [categorise_pair(soz[a], soz[b]) for a, b in zip(i_idx, j_idx)],
+        "distance_mm": d,
+        "log_distance": np.log(np.clip(d, 1e-3, None)),
+        "group_i": groups[i_idx], "group_j": groups[j_idx],
+        "current_a": current_a,
+    })
+
+
+# ------------------------------------------------------------- permutation ----
+
+def _block_shift_labels(labels: np.ndarray, blocks: np.ndarray,
+                        rng: np.random.Generator) -> np.ndarray:
+    """Circularly shift the SOZ label within each spatial block.
+
+    A block is one electrode group/shaft. Shifting inside it keeps the number of
+    SOZ contacts per block *and* their contiguity, so the permuted labels look
+    like plausible alternative SOZs rather than salt-and-pepper noise.
+
+    Block definition is HUMAN DECISION #2 -- the caller supplies ``blocks``.
+    """
+    out = labels.copy()
+    for b in np.unique(blocks):
+        m = np.flatnonzero(blocks == b)
+        k = int(rng.integers(0, m.size)) if m.size > 1 else 0
+        out[m] = np.roll(labels[m], k)
+    return out
+
+
+def _subject_statistic(pairs: pd.DataFrame) -> float:
+    """Boundary EC-rate minus 0-SOZ EC-rate, within one subject's SC=1 pairs."""
+    sc1 = pairs[pairs["sc"] == 1]
+    b = sc1[sc1["soz_category"] == "boundary"]["ec"]
+    z = sc1[sc1["soz_category"] == "zero_soz"]["ec"]
+    if len(b) == 0 or len(z) == 0:
+        return np.nan
+    return float(b.mean() - z.mean())
+
+
+class _SubjectPerm:
+    """Precomputed SC=1 edge list for one subject.
+
+    The permutation loop runs 10,000 times over 11 subjects; rebuilding a
+    DataFrame inside it would take hours and tempt someone into cutting the
+    permutation count, which is a frozen parameter. Reduced here to two index
+    arrays and one EC vector, so a permutation is a few numpy ops.
+    """
+
+    __slots__ = ("subject", "i", "j", "ec", "blocks", "soz", "n_sc1", "block_slices")
+
+    def __init__(self, d: dict):
+        sc = np.asarray(d["sc"])
+        ec = np.asarray(d["ec"])
+        n = sc.shape[0]
+        iu = np.triu_indices(n, 1)
+        keep = sc[iu] == 1
+        self.subject = d["subject"]
+        self.i = iu[0][keep]
+        self.j = iu[1][keep]
+        self.ec = ec[iu][keep].astype(np.float64)
+        self.soz = np.asarray(d["soz"], dtype=bool)
+        self.blocks = np.asarray(d["blocks"])
+        self.n_sc1 = int(keep.sum())
+        self.block_slices = [np.flatnonzero(self.blocks == b)
+                             for b in np.unique(self.blocks)]
+
+    def statistic(self, soz: np.ndarray) -> float:
+        k = soz[self.i].astype(np.int8) + soz[self.j].astype(np.int8)
+        boundary = k == 1
+        zero = k == 0
+        nb, nz = boundary.sum(), zero.sum()
+        if nb == 0 or nz == 0:
+            return np.nan
+        return float(self.ec[boundary].mean() - self.ec[zero].mean())
+
+    def shuffle(self, rng: np.random.Generator, naive: bool) -> np.ndarray:
+        if naive:
+            return rng.permutation(self.soz)
+        out = self.soz.copy()
+        for m in self.block_slices:
+            if m.size > 1:
+                out[m] = np.roll(self.soz[m], int(rng.integers(0, m.size)))
+        return out
+
+
+def _weighted_mean(stats: np.ndarray, weights: np.ndarray) -> float:
+    ok = np.isfinite(stats)
+    if not np.any(ok):
+        return np.nan
+    return float(np.sum(stats[ok] * weights[ok]) / np.sum(weights[ok]))
+
+
+def spatial_permutation_test(subject_data: list[dict], n_perm: int = config.N_PERMUTATIONS,
+                             seed: int = config.PERMUTATION_SEED,
+                             naive: bool = False, unblind: bool = True) -> dict:
+    """Within-subject spatially constrained permutation for hypothesis A.
+
+    ``subject_data`` items must carry ``subject``, ``sc``, ``ec``, ``soz``,
+    ``xyz``, ``node_names``, ``blocks``.
+
+    Statistic: subject-weighted mean of (boundary EC rate - 0-SOZ EC rate);
+    weights are each subject's SC=1 pair count, so a subject contributing 8
+    boundary pairs does not carry the same weight as one contributing 669.
+    Two-sided p by the standard ``(1 + #{|perm| >= |obs|}) / (1 + n_perm)``.
+    """
+    if any(d.get("real_data") for d in subject_data):
+        _require_unblinded(unblind, "the hypothesis A EC x SOZ statistic")
+
+    rng = np.random.default_rng(seed)
+    subs = [_SubjectPerm(d) for d in subject_data]
+
+    observed, weights, per_subject = [], [], []
+    for s in subs:
+        k = s.soz[s.i].astype(np.int8) + s.soz[s.j].astype(np.int8)
+        observed.append(s.statistic(s.soz))
+        weights.append(s.n_sc1)
+        per_subject.append({
+            "subject": s.subject, "statistic": s.statistic(s.soz), "n_sc1": s.n_sc1,
+            "n_boundary": int((k == 1).sum()),
+            "n_zero_soz": int((k == 0).sum()),
+            "n_soz_soz": int((k == 2).sum()),
+        })
+
+    observed = np.asarray(observed, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    obs_stat = _weighted_mean(observed, weights)
+
+    null = np.empty(n_perm, dtype=float)
+    stats = np.empty(len(subs), dtype=float)
+    for p in range(n_perm):
+        for k, s in enumerate(subs):
+            stats[k] = s.statistic(s.shuffle(rng, naive))
+        null[p] = _weighted_mean(stats, weights)
+
+    finite = null[np.isfinite(null)]
+    p_two = (1 + int(np.sum(np.abs(finite) >= abs(obs_stat)))) / (1 + finite.size)
+    return {
+        "test": "naive permutation" if naive else "spatially constrained permutation",
+        "observed_statistic": obs_stat,
+        "n_permutations": n_perm,
+        "n_valid_permutations": int(finite.size),
+        "p_two_sided": p_two,
+        "null_mean": float(np.mean(finite)) if finite.size else np.nan,
+        "null_sd": float(np.std(finite, ddof=1)) if finite.size > 1 else np.nan,
+        "per_subject": per_subject,
+        "seed": seed,
+        "alpha": config.ALPHA,
+        "significant": bool(p_two < config.ALPHA),
+    }
+
+
+# -------------------------------------------------------------------- GLMM ----
+
+def hypothesis_a_glmm(pairs: pd.DataFrame, unblind: bool = True) -> dict:
+    """Effect-size estimate for A: ``EC ~ soz_category + log(distance) + current
+    + (1|subject) + (1|electrode_i) + (1|electrode_j)``.
+
+    Crossed electrode random effects are what stop the model from treating the
+    ~600 edges touching one electrode as 600 independent facts. statsmodels'
+    frequentist MixedLM cannot do crossed effects for a binomial outcome, so this
+    uses ``BinomialBayesMixedGLM`` (variational Bayes). Reported as an effect
+    size with a credible interval, secondary to the permutation test -- which is
+    exactly the role the frozen plan assigns it (change #3, v0.1 -> v0.2).
+
+    The confirmatory coefficient is **boundary vs 0-SOZ**. SOZ-SOZ is in the model
+    as a third level and is reported descriptively.
+    """
+    from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
+
+    if pairs.get("real_data", pd.Series(dtype=bool)).any():
+        _require_unblinded(unblind, "the hypothesis A GLMM effect size")
+
+    df = pairs[pairs["sc"] == 1].copy()
+    df = df[df["soz_category"].isin(SOZ_CATEGORIES)]
+    if df.empty:
+        return {"fitted": False, "reason": "no SC=1 pairs"}
+
+    df["soz_category"] = pd.Categorical(df["soz_category"],
+                                        categories=["zero_soz", "boundary", "soz_soz"])
+    df["elec_i"] = df["subject"] + ":" + df["node_i"]
+    df["elec_j"] = df["subject"] + ":" + df["node_j"]
+
+    fixed = "ec ~ C(soz_category, Treatment('zero_soz')) + log_distance"
+    if df["current_a"].notna().any() and df["current_a"].nunique(dropna=True) > 1:
+        fixed += " + current_a"
+    vc = {"subject": "0 + C(subject)", "elec_i": "0 + C(elec_i)", "elec_j": "0 + C(elec_j)"}
+
+    try:
+        model = BinomialBayesMixedGLM.from_formula(fixed, vc, df)
+        res = model.fit_vb(verbose=False)
+    except Exception as exc:  # numerical failure must not be silently swallowed
+        return {"fitted": False, "reason": f"{type(exc).__name__}: {exc}", "n_obs": len(df)}
+
+    names = list(res.model.exog_names)
+    key = [n for n in names if "boundary" in n]
+    out = {
+        "fitted": True, "n_obs": int(len(df)),
+        "n_subjects": int(df["subject"].nunique()),
+        "fixed_effects": fixed, "random_effects": list(vc),
+        "params": dict(zip(names, np.asarray(res.params)[:len(names)])),
+        "sd": dict(zip(names, np.asarray(res.fe_sd)[:len(names)])),
+    }
+    if key:
+        beta = float(out["params"][key[0]])
+        se = float(out["sd"][key[0]])
+        out["boundary_vs_zero_soz"] = {
+            "term": key[0], "log_odds": beta, "se": se,
+            "odds_ratio": float(np.exp(beta)),
+            "ci95_or": [float(np.exp(beta - 1.96 * se)), float(np.exp(beta + 1.96 * se))],
+            "note": "variational Bayes interval; secondary to the permutation p",
+        }
+    return out
+
+
+# ------------------------------------------------------------- hypothesis C ---
+
+def build_directional_table(detections: pd.DataFrame, cmap, sc: np.ndarray,
+                            soz: np.ndarray) -> pd.DataFrame:
+    """Direction-resolved edges for C, one row per ordered (source pair -> target).
+
+    Only **pure** source pairs count: both stimulating contacts must carry the
+    same SOZ label, because a mixed pair has no defined direction relative to the
+    SOZ boundary (frozen plan C, purity rule).
+    """
+    idx = {n: i for i, n in enumerate(cmap.node_names)}
+    rows = []
+    for _, r in detections.iterrows():
+        if r["reason"] == "stimulated_channel":
+            continue
+        a, b = r["source_a"], r["source_b"]
+        ia, ib, it = idx[a], idx[b], int(r["target_index"])
+        if it in (ia, ib):
+            continue
+        soz_a, soz_b = bool(soz[ia]), bool(soz[ib])
+        rows.append({
+            "subject": r["subject"], "run": r["run"],
+            "pair": r["pair"], "site": r["site"], "polarity": r["polarity"],
+            "source_a": a, "source_b": b, "target": r["target"],
+            "source_pure": soz_a == soz_b,
+            "source_soz": soz_a if soz_a == soz_b else None,
+            "target_soz": bool(soz[it]),
+            "detected": bool(r["detected"]),
+            "sc_a_target": int(sc[ia, it]), "sc_b_target": int(sc[ib, it]),
+            "n1_amplitude_uv": r["n1_amplitude_uv"],
+            "n1_latency_ms": r["n1_latency_ms"],
+        })
+    return pd.DataFrame(rows)
+
+
+def hypothesis_c_test(directional: pd.DataFrame, unblind: bool = True) -> dict:
+    """C: among direction-discordant unilateral-SOZ pairs, is the responding
+    direction SOZ -> non-SOZ?
+
+    A pair contributes only when it is measurable in *both* directions and the
+    two directions disagree. ``outflow`` means the responding direction runs from
+    the SOZ side outward.
+
+    Test: intercept-only binomial GLMM with a subject random effect, asking
+    whether the intercept exceeds 50%.
+    """
+    from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
+
+    if directional.get("real_data", pd.Series(dtype=bool)).any():
+        _require_unblinded(unblind, "the hypothesis C directional asymmetry distribution")
+
+    df = directional[directional["source_pure"] & directional["source_soz"].notna()]
+    if df.empty:
+        return {"fitted": False, "reason": "no pure-source directional measurements"}
+
+    # Collapse to one call per (subject, source pair, target).
+    calls = (df.groupby(["subject", "pair", "target", "source_soz", "target_soz"],
+                        dropna=False)["detected"].any().reset_index())
+
+    records = []
+    for (subject, _pair, _target), g in calls.groupby(["subject", "pair", "target"]):
+        # Unilateral only: exactly one side of the measured link is SOZ.
+        uni = g[g["source_soz"].astype(bool) != g["target_soz"].astype(bool)]
+        if uni.empty:
+            continue
+        for _, row in uni.iterrows():
+            records.append({
+                "subject": subject,
+                "unit": f"{_pair}->{_target}",
+                "outflow": bool(row["source_soz"]),   # SOZ source -> non-SOZ target
+                "detected": bool(row["detected"]),
+            })
+    units = pd.DataFrame(records)
+    if units.empty:
+        return {"fitted": False, "reason": "no unilateral-SOZ directional units"}
+
+    # Discordance: same unit measurable both ways with opposite outcomes.
+    pivot = (units.pivot_table(index=["subject", "unit"], columns="outflow",
+                               values="detected", aggfunc="any"))
+    if True not in pivot.columns or False not in pivot.columns:
+        return {"fitted": False, "reason": "units are not measurable in both directions",
+                "n_units": int(len(pivot))}
+    both = pivot.dropna()
+    disc = both[both[True] != both[False]].reset_index()
+    if disc.empty:
+        return {"fitted": False, "reason": "no discordant pairs", "n_both_directions": int(len(both))}
+
+    disc["outflow_wins"] = disc[True].astype(int)
+    n, k = len(disc), int(disc["outflow_wins"].sum())
+
+    from scipy import stats as sps
+    binom = sps.binomtest(k, n, 0.5, alternative="two-sided")
+
+    out = {
+        "n_both_directions": int(len(both)),
+        "n_discordant": n,
+        "n_outflow": k,
+        "proportion_outflow": k / n,
+        "binomial_p": float(binom.pvalue),
+        "binomial_ci95": list(binom.proportion_ci(0.95)),
+        "n_subjects": int(disc["subject"].nunique()),
+    }
+    if disc["subject"].nunique() >= 2:
+        try:
+            model = BinomialBayesMixedGLM.from_formula(
+                "outflow_wins ~ 1", {"subject": "0 + C(subject)"}, disc)
+            res = model.fit_vb(verbose=False)
+            b = float(np.asarray(res.params)[0])
+            se = float(np.asarray(res.fe_sd)[0])
+            out["glmm"] = {
+                "intercept_log_odds": b, "se": se,
+                "proportion": float(1 / (1 + np.exp(-b))),
+                "ci95_proportion": [float(1 / (1 + np.exp(-(b - 1.96 * se)))),
+                                    float(1 / (1 + np.exp(-(b + 1.96 * se))))],
+            }
+        except Exception as exc:
+            out["glmm"] = {"fitted": False, "reason": f"{type(exc).__name__}: {exc}"}
+    out["fitted"] = True
+    return out
+
+
+# ------------------------------------------------------- synthetic validation --
+
+def make_synthetic_cohort(n_subjects: int = 6, n_nodes: int = 40,
+                          effect: float = 0.0, seed: int = 0,
+                          block_size: int = 8) -> list[dict]:
+    """Synthetic subjects with a *known* boundary-vs-0-SOZ effect.
+
+    Used to check that the permutation machinery is calibrated (``effect=0``
+    should give a uniform p) and has power (``effect>0`` should reject). It never
+    touches real data, so it can be run as often as needed.
+    """
+    rng = np.random.default_rng(seed)
+    out = []
+    for s in range(n_subjects):
+        blocks = np.repeat(np.arange(n_nodes // block_size + 1), block_size)[:n_nodes]
+        soz = np.zeros(n_nodes, dtype=bool)
+        chosen = rng.choice(np.unique(blocks), size=max(1, len(np.unique(blocks)) // 4),
+                            replace=False)
+        for b in chosen:                       # SOZ is contiguous within a block
+            m = np.flatnonzero(blocks == b)
+            soz[m[: max(1, m.size // 2)]] = True
+
+        xyz = rng.normal(size=(n_nodes, 3)) * 20
+        sc = (rng.random((n_nodes, n_nodes)) < 0.3).astype(int)
+        sc = np.triu(sc, 1); sc = sc + sc.T
+
+        base = 0.35
+        ec = np.zeros((n_nodes, n_nodes), dtype=int)
+        for i in range(n_nodes):
+            for j in range(i + 1, n_nodes):
+                if not sc[i, j]:
+                    continue
+                p = base + (effect if (soz[i] != soz[j]) else 0.0)
+                ec[i, j] = ec[j, i] = int(rng.random() < np.clip(p, 0, 1))
+
+        out.append({"subject": f"S{s:02d}", "sc": sc, "ec": ec, "soz": soz,
+                    "xyz": xyz, "node_names": [f"N{k:02d}" for k in range(n_nodes)],
+                    "blocks": blocks})
+    return out

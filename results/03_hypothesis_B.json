@@ -1,0 +1,168 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T04:13:48+00:00",
+    "git_commit": "HEAD-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "03_hypothesis_B"
+  },
+  "subjects": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13"
+  ],
+  "n_scored_cells": 44668,
+  "n_detected": 6150,
+  "detection_rate": 0.13768245724008238,
+  "B_i_within_polarity": {
+    "n_units": 88244,
+    "n_responsive": 25256,
+    "all_or_nothing_fraction": 0.15057808045612925,
+    "median_k_over_n": 0.2,
+    "median_amplitude_cv": 0.16756924353397246
+  },
+  "B_ii_between_polarity": {
+    "n_units": 33975,
+    "kappa": 0.5803395856004422,
+    "raw_agreement": 0.8932744665194996,
+    "both_positive": 3266,
+    "both_negative": 27083,
+    "disagree": 3626,
+    "amplitude_r": 0.7301184351035714,
+    "n_amplitude_pairs": 27574,
+    "latency_r": 0.21536048766157562,
+    "per_subject": {
+      "01": {
+        "n_units": 7956,
+        "kappa": 0.5388259844238253,
+        "agreement": 0.8768225238813474
+      },
+      "02": {
+        "n_units": 3588,
+        "kappa": 0.6486029611462717,
+        "agreement": 0.867335562987737
+      },
+      "03": {
+        "n_units": 3068,
+        "kappa": 0.6313105028918332,
+        "agreement": 0.8777705345501956
+      },
+      "04": {
+        "n_units": 3055,
+        "kappa": 0.5259070549644502,
+        "agreement": 0.9237315875613747
+      },
+      "05": {
+        "n_units": 2296,
+        "kappa": 0.6492368563092804,
+        "agreement": 0.8880662020905923
+      },
+      "06": {
+        "n_units": 1092,
+        "kappa": 0.38787455228444084,
+        "agreement": 0.8589743589743589
+      },
+      "07": {
+        "n_units": 990,
+        "kappa": 0.5837596176755006,
+        "agreement": 0.8787878787878788
+      },
+      "08": {
+        "n_units": 1440,
+        "kappa": 0.5249953540234156,
+        "agreement": 0.9013888888888889
+      },
+      "09": {
+        "n_units": 5940,
+        "kappa": 0.5669641949298051,
+        "agreement": 0.936026936026936
+      },
+      "10": {
+        "n_units": 2178,
+        "kappa": 0.46592648724127084,
+        "agreement": 0.8677685950413223
+      },
+      "11": {
+        "n_units": 765,
+        "kappa": 0.5140679296043044,
+        "agreement": 0.8666666666666667
+      },
+      "12": {
+        "n_units": 896,
+        "kappa": 0.39871152469577736,
+        "agreement": 0.9330357142857143
+      },
+      "13": {
+        "n_units": 711,
+        "kappa": 0.5916219662970571,
+        "agreement": 0.9170182841068917
+      }
+    }
+  },
+  "polarity_gate": {
+    "kappa": 0.5803395856004422,
+    "threshold": 0.6,
+    "passed": false,
+    "decision": "DO NOT POOL -- frozen fallback is polarity-agreeing pairs only; any other rule requires HUMAN DECISION #4"
+  },
+  "B_iii_split_half": {
+    "n_units": 82628,
+    "detection_rate_r": 0.6429477441984363,
+    "amplitude_r": 0.9396670916678499,
+    "n_amplitude_units": 8437
+  },
+  "B_iv_test_retest": {
+    "available": true,
+    "subject": "08",
+    "runs": [
+      "031031",
+      "031053"
+    ],
+    "n_units": 960,
+    "n_shared_pairs": 15,
+    "kappa": 0.360201344504421,
+    "raw_agreement": 0.8322916666666667
+  },
+  "B_model": {
+    "fitted": true,
+    "singular_subject_variance": true,
+    "n_obs": 25256,
+    "n_subjects": 13,
+    "params": {
+      "Intercept": -2.935085845609314e-14,
+      "abs_amplitude": 0.0003305688575657069,
+      "log_distance": -0.2030526305348544,
+      "Group Var": 0.0
+    },
+    "pvalues": {
+      "Intercept": NaN,
+      "abs_amplitude": 0.0,
+      "log_distance": 0.0,
+      "Group Var": NaN
+    },
+    "group_var": 0.0,
+    "resid_var": 0.053581639989479055,
+    "icc_subject": 0.0
+  },
+  "ec_vs_published": "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\results\\03_ec_vs_published.csv",
+  "figure": "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\hypothesis_B\\11_reliability.png"
+}

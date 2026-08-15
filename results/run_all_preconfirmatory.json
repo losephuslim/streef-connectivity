@@ -1,0 +1,40 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T04:13:52+00:00",
+    "git_commit": "HEAD-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "run_all_preconfirmatory"
+  },
+  "stages": [
+    {
+      "stage": "validate data",
+      "script": "01_validate_data.py",
+      "returncode": 0,
+      "seconds": 9.9
+    },
+    {
+      "stage": "sub-01 end-to-end",
+      "script": "02_run_sub01.py",
+      "returncode": 0,
+      "seconds": 91.7
+    },
+    {
+      "stage": "cohort + hypothesis B",
+      "script": "03_hypothesis_B.py",
+      "returncode": 0,
+      "seconds": 111.2
+    }
+  ],
+  "completed": true,
+  "hypotheses_A_C": "NOT RUN -- require explicit user GO"
+}

@@ -1,0 +1,38 @@
+# 데이터는 절대 커밋하지 않는다 (출처: OpenNeuro ds005448)
+*.eeg
+*.vhdr
+*.vmrk
+*.nii
+*.nii.gz
+07.STReEF/
+data/
+
+# 합성 테스트 파일 (tests/synth_brainvision.py로 언제든 재생성, 시드 고정)
+tests/_synth/
+_synth/
+
+# 파생 산출물 — 캐시된 검출 결과는 재생성 가능하므로 커밋하지 않는다.
+# results/ 아래의 요약 JSON·CSV는 예외적으로 추적한다 (아래 부정 패턴 참조).
+epochs/
+*.npy
+*.npz
+*.mat
+results/cohort/
+results/trials/
+results/logs/*.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+*.egg-info/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

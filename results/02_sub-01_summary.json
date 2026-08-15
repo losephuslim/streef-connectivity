@@ -1,0 +1,80 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T04:11:57+00:00",
+    "git_commit": "HEAD-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "02_run_sub01",
+    "subject": "01"
+  },
+  "run": "sub-01_run-021250",
+  "modality": "ECOG",
+  "channel_chain": {
+    "vhdr": 133,
+    "analysis_type": 112,
+    "analysis_nodes": 104
+  },
+  "detector": {
+    "amplitude_thresh": 2.6,
+    "min_sd_uv": 50.0,
+    "sel": 20.0,
+    "n1_offsets": [
+      20,
+      205
+    ],
+    "saturation_uv": 3000.0
+  },
+  "n_trials_total": 560,
+  "n_trials_included": 556,
+  "exclusion_counts": {
+    "artefact_overlap": 4
+  },
+  "n_scored_cells": 5712,
+  "n_detected": 893,
+  "detection_rate": 0.1563375350140056,
+  "median_latency_ms": 29.296875,
+  "median_amplitude_uv": -306.962890625,
+  "ec_vs_published": {
+    "n_pairs": 5356,
+    "agree": 4732,
+    "agreement": 0.883495145631068,
+    "both": 839,
+    "neither": 3893,
+    "only_ours": 251,
+    "only_published": 373,
+    "cohen_kappa": 0.654999219600981,
+    "density_ours": 0.20351008215085886,
+    "density_published": 0.22628827483196415
+  },
+  "vs_n1schecked": {
+    "available": true,
+    "n_checked_cells": 708,
+    "n_checked_not_in_our_output": 0,
+    "agreement_on_checked_subset": 0.981638418079096,
+    "checked_positive": 708,
+    "checked_negative": 0,
+    "note": "agreement on the manually checked subset only; N1sChecked is a partial, detector-biased label set and is not a gold standard"
+  },
+  "reref_pool_median": 11.0,
+  "figures": [
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\01_raw_segment.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\02_raw_with_stimulation.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\03_stim_aligned_epoch.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\04_adjusted_car.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\05_stim_artifact.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\06_trials_same_polarity.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\07_polarity_comparison.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\08_n1_detection.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\09_n1_distributions.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\10_excluded_trials.png"
+  ]
+}
