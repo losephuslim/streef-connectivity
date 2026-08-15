@@ -153,6 +153,7 @@ class DetectorConfig:
     amplitude_thresh: float
     min_sd_uv: float
     sel: float
+    bipolar: bool = False
     n1_offsets: tuple[int, int] = config.N1_WINDOW_OFFSETS
     saturation_uv: float = config.SATURATION_UV
 
@@ -202,7 +203,18 @@ def detect_n1_waveform(waveform: np.ndarray, cfg: DetectorConfig) -> dict:
         return {**null, "baseline_sd_uv": sd, "sd_floored": floored,
                 "reason": "nan_in_response_window"}
 
-    locs, mags = peakfinder(seg, sel=cfg.sel, extrema=-1)
+    if cfg.bipolar:
+        # [ORIG] detect_n1peak_sEEG_ccep.m and Jelsma et al. 2025 §2.5: for SEEG
+        # the early sharp potential may be negative OR positive, so both peak
+        # sets are found and merged in sample order.
+        ln, mn = peakfinder(seg, sel=cfg.sel, extrema=-1)
+        lp, mp = peakfinder(seg, sel=cfg.sel, extrema=1)
+        locs = np.concatenate([ln, lp])
+        mags = np.concatenate([mn, mp])
+        order = np.argsort(locs, kind="stable")
+        locs, mags = locs[order], mags[order]
+    else:
+        locs, mags = peakfinder(seg, sel=cfg.sel, extrema=-1)
     if locs.size == 0:
         return {**null, "baseline_sd_uv": sd, "sd_floored": floored,
                 "reason": "no_negative_peak"}
@@ -231,7 +243,7 @@ def detect_n1_waveform(waveform: np.ndarray, cfg: DetectorConfig) -> dict:
               "n1_amplitude_uv": amp, "baseline_sd_uv": sd,
               "sd_floored": floored, "reason": ""}
 
-    if amp > 0:
+    if amp > 0 and not cfg.bipolar:
         return {**result, "detected": False, "reason": "peak_positive"}
     if abs(amp) > cfg.saturation_uv:
         return {**result, "detected": False, "reason": "saturated"}

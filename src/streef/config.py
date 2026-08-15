@@ -60,9 +60,14 @@ REREF_VARCCEP_OFFSETS = (21, 204)       # find(tt>0.01,1) .. find(tt<0.1,1,'last
 # plan's "2.6 x baseline SD" is the ECoG arm; its qualifier "N1sChecked와 동일
 # 정의" is what pins the SEEG arm, and the published SEEG derivatives do carry
 # amplitude_thresh = 3.5 (verified for sub-06/09/13). See docs/AUTO-DECISIONS.md.
+# ``bipolar``: SEEG accepts a negative OR positive early sharp potential;
+# ECoG accepts negative only (Jelsma et al. 2025 §2.5, and the two detector
+# functions in the original repository).
 DETECTOR_PARAMS = {
-    "ECOG": {"amplitude_thresh": 2.6, "min_sd_uv": 50.0, "sel": 20.0},
-    "SEEG": {"amplitude_thresh": 3.5, "min_sd_uv": 16.0, "sel": 0.0},
+    "ECOG": {"amplitude_thresh": 2.6, "min_sd_uv": 50.0, "sel": 20.0,
+             "bipolar": False},
+    "SEEG": {"amplitude_thresh": 3.5, "min_sd_uv": 16.0, "sel": 0.0,
+             "bipolar": True},
 }
 N1_PEAK_RANGE_MS = 100          # [PLAN] D6 / [ORIG] cfg.n1_peak_range
 SATURATION_UV = 3000.0          # [ORIG] peaks beyond this are amplifier saturation

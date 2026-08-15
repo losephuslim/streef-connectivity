@@ -215,6 +215,67 @@ as a credible interval and explicitly labelled secondary to the permutation p-va
 
 ---
 
+## A-013 · SEEG accepts a positive early peak; ECoG does not
+
+**Decision:** the detector takes both negative and positive peaks for SEEG
+(`bipolar=True`) and negative only for ECoG.
+
+**Reason:** Jelsma et al. 2025 §2.5 — "For sEEG data, the ERP had to exceed 3.5
+times the baseline SD and could have a negative **or a positive** early sharp
+potential." `detect_n1peak_sEEG_ccep.m` runs `peakfinder` twice, with
+`extrema=-1` and `extrema=+1`, merges the two sets in sample order, and omits the
+`peak_positive` rejection that the ECoG function applies.
+
+**Source:** paper §2.5; `functions/detect_n1peak_sEEG_ccep.m` vs
+`functions/detect_n1peak_ECoG_ccep.m`.
+
+**Possible consequence:** this was wrong in the first implementation, which
+applied the ECoG rule to everyone and so discarded genuine positive-going SEEG
+responses in **8 of 13 patients**. Found only when the paper was read directly;
+the code alone had been read for the ECoG arm and the SEEG arm assumed to match.
+The cohort was regenerated after the fix.
+
+---
+
+## A-014 · Network metrics follow the paper, with one convention noted
+
+**Decision:** Stage 0 implements the paper's equations 1.1–1.7. Density uses
+`N·(N−1)` (eq. 1.3) as primary; the `N·N` convention in `jaccard.m` is computed
+alongside. Betweenness is unnormalised, via `networkx` with `normalized=False`.
+
+**Reason:** the two density conventions give median expected Jaccard 0.103 and
+0.101 against a published 0.1, so they cannot be distinguished at the reported
+precision — but the difference should be visible rather than silently chosen.
+The betweenness convention matters more: `networkx` normalises by default and
+MATLAB does not, and the default would have doubled every value.
+
+**Source:** Jelsma et al. 2025 §§2.6–2.7; `functions/jaccard.m`,
+`functions/calculate_topology.m`.
+
+**Possible consequence:** reproduction targets are met (median Jaccard 0.252 vs
+0.25; expected 0.103 vs 0.1; 857 nodes vs the paper's implied 852 df + 5
+parameters), so the conventions are almost certainly right.
+
+---
+
+## A-015 · Between-polarity κ is QC, not a gate
+
+**Decision:** between-polarity agreement is measured and reported. It no longer
+selects which EC matrix the analysis uses.
+
+**Reason:** as a gate it turned one QC number into a branch in the science, and
+when κ landed at 0.580 against a 0.60 threshold the branch had to be arbitrated
+by hand. The threshold's provenance was also never recorded — the only 0.6 in the
+frozen plan is the inter-reviewer agreement figure quoted for manual CCEP
+labelling, which suggests but does not document the intent.
+
+**Source:** `docs/prior-analysis-2026-08/`; frozen plan D5.
+
+**Possible consequence:** κ = 0.580 is still reported prominently as a limit on
+resolvable effect size. Nothing is hidden; it simply no longer forks the pipeline.
+
+---
+
 ## A-012 · Permutation calibration verified before use
 
 **Decision:** the spatially constrained permutation is used as the primary test, with

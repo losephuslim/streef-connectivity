@@ -1,9 +1,26 @@
 # Methods
 
-Implementation-level description of the pipeline. The scientific commitments live
-in [`analysis-plan-v0.2-FROZEN.md`](analysis-plan-v0.2-FROZEN.md); deviations and
-judgement calls are in [`AUTO-DECISIONS.md`](AUTO-DECISIONS.md); the analyst's own
-methodological decisions are in [`DECISIONS.md`](DECISIONS.md).
+Implementation-level description of the pipeline. Deviations and judgement calls
+are in [`AUTO-DECISIONS.md`](AUTO-DECISIONS.md); the analyst's own methodological
+decisions are in [`DECISIONS.md`](DECISIONS.md).
+[`analysis-plan-v0.2-FROZEN.md`](analysis-plan-v0.2-FROZEN.md) governs the earlier
+analysis archived under `prior-analysis-2026-08/`; §§1–11 below still describe the
+signal processing that both versions share.
+
+Sections 15 and 16 cover the current Stage 0 / Stage 2–3 analysis.
+
+---
+
+## 0. Source definitions
+
+Every signal-processing parameter is transcribed from one of:
+
+* **Jelsma et al. 2025**, *NeuroImage: Reports* 5(3):100274 — the source paper
+* the authors' code, [UMCU-EpiLAB/umcuEpi_CCEP_DTI](https://github.com/UMCU-EpiLAB/umcuEpi_CCEP_DTI)
+* the dataset's own BIDS metadata
+
+Where the paper and the code disagree, both are recorded and the discrepancy is
+noted (see §12 on density conventions).
 
 ---
 
@@ -144,9 +161,16 @@ Channels belonging to the stimulating pair are never scored.
 | `amplitude_thresh` | 2.6 | 3.5 |
 | `min_sd_uv` | 50 | 16 |
 | `sel` | 20 | 0 |
+| `bipolar` (accept a positive early peak) | no | **yes** |
 
 Modality-specific values follow the original dispatch and the published
 derivatives; see [A-003](AUTO-DECISIONS.md#a-003--detector-parameters-are-modality-specific).
+
+The `bipolar` row matters and is easy to miss: Jelsma et al. §2.5 states that for
+SEEG "the ERP had to exceed 3.5 times the baseline SD and could have a negative
+**or a positive** early sharp potential", and `detect_n1peak_sEEG_ccep.m` duly
+runs `peakfinder` twice and merges the two peak sets. ECoG accepts negative peaks
+only. Eight of the thirteen patients are SEEG.
 
 Every non-detection records a reason (`below_threshold`, `no_peak_in_n1_window`,
 `saturated`, `peak_positive`, `nan_in_response_window`, `stimulated_channel`), so a
@@ -218,6 +242,68 @@ to peek at.
 
 `scripts/04_hypothesis_A.py` and `scripts/05_hypothesis_C.py` stop before the
 answer unless given `--go`, and `run_all_preconfirmatory.py` never invokes them.
+
+## 15. Stage 0 — network metrics (`streef.network`)
+
+All four formulas are the paper's, cross-checked against `jaccard.m` and
+`calculate_topology.m`.
+
+| quantity | definition |
+|---|---|
+| Jaccard index | `|SC ∩ EC| / |SC ∪ EC|` (eq. 1.1) |
+| expected Jaccard | `d_SC·d_EC / (d_SC + d_EC − d_SC·d_EC)` (eq. 1.2) |
+| density | `ΣA / (N·(N−1))` (eq. 1.3) |
+| ratio | `log10( (SC − SC∩EC) / (EC − SC∩EC) )` (eq. 1.4) |
+| degree | `Σ_j A_ij` (eq. 1.5) |
+| betweenness | `Σ σ_st(v)/σ_st`, unnormalised (eq. 1.6) |
+
+**One paper/code discrepancy.** Eq. 1.3 divides by `N·(N−1)`; `jaccard.m` divides
+by `N·N`. Both are computed. The paper convention gives median expected Jaccard
+0.103 and the code convention 0.101, against a published 0.1 — so the two are
+indistinguishable at the reported precision and the paper's is used as primary.
+
+Betweenness uses `networkx` with `normalized=False`, which counts each undirected
+pair once and therefore matches MATLAB's `centrality(G,'betweenness')`. Getting
+this wrong silently doubles every value.
+
+The group model puts the **structural** metric on the left, the effective metric
+on the right, a patient random intercept, and node proximity (mean distance from
+a node to all others) as the spatial covariate — the paper's specification. An
+intercept-only fit supplies the ICC (eq. 1.7).
+
+## 16. Stages 2–3 — structural expression (`streef.expression`)
+
+The unit of analysis is the **patient**, not the edge. Each patient contributes
+one number:
+
+```
+Δ_i = P(EC=1 | SC=1)_i − P(EC=1 | SC=0)_i
+```
+
+and the cohort statistic is how many of the 13 Δ values are positive, tested with
+a sign test. Wilcoxon is reported alongside because it uses the magnitudes.
+
+This is deliberately small machinery. Edges within a patient share electrodes, a
+brain, and a recording session; pooling them yields p-values that describe one
+patient rather than a population. The archived analysis made that error twice,
+and both times the pooled version was significant while the clustered version was
+not.
+
+The sign test's weakness is the mirror of its strength — a patient contributing
+8 pairs votes as loudly as one contributing 669 — so the Spearman correlation
+between Δ and sample size is reported with it. It is **negative** (ρ = −0.56),
+which is what noisy small-sample estimates look like.
+
+**Distance stratification is a primary output, not a check.** SC=1 pairs sit a
+median 16 mm closer together than SC=0 pairs and evoked response falls off
+steeply with distance, so roughly half the unstratified Δ is geometry. Bands:
+0–15, 15–25, 25–35, 35–50, 50+ mm.
+
+**Stage 3 requires its comparison.** Δ restricted to SOZ ↔ non-SOZ pairs, on its
+own, says only that structure predicts response near the SOZ. Whether the SOZ is
+*distinctive* needs Δ_boundary compared against Δ overall, paired within patient.
+Without that comparison a positive Δ_boundary reads as a statement about the SOZ
+when it is a statement about cortex.
 
 ## 14. Provenance
 

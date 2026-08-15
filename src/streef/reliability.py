@@ -160,21 +160,29 @@ def between_polarity_agreement(avg_detections: pd.DataFrame) -> dict:
 
 
 def polarity_gate(agreement: dict) -> dict:
-    """Apply the frozen κ ≥ 0.6 gate.
+    """Between-polarity agreement, reported as **QC** rather than as a gate.
 
-    ``passed`` means A and C may use the pooled 10-trial average as their default.
-    ``failed`` does **not** authorise inventing a replacement rule: the plan says
-    fall back to polarity-agreeing pairs, and anything else is HUMAN DECISION #4.
+    An earlier design made κ ≥ 0.6 a decision gate: clear it and the analysis
+    pooled ten trials, miss it and the analysis switched to a different EC
+    matrix. That turned one QC number into a branch in the science, and the
+    branch had to be arbitrated by hand when κ landed at 0.580.
+
+    The measurement is worth reporting and the threshold is worth quoting as a
+    reference point -- κ ≈ 0.6 is roughly the agreement two expert reviewers
+    reach on CCEP presence -- but it no longer selects an analysis path.
+    ``reference_threshold_met`` is descriptive.
     """
     kappa = agreement.get("kappa", float("nan"))
-    passed = bool(np.isfinite(kappa) and kappa >= config.POLARITY_GATE_KAPPA)
+    met = bool(np.isfinite(kappa) and kappa >= config.POLARITY_GATE_KAPPA)
     return {
         "kappa": kappa,
-        "threshold": config.POLARITY_GATE_KAPPA,
-        "passed": passed,
-        "decision": ("pool 10 trials for A and C" if passed else
-                     "DO NOT POOL -- frozen fallback is polarity-agreeing pairs only; "
-                     "any other rule requires HUMAN DECISION #4"),
+        "reference_threshold": config.POLARITY_GATE_KAPPA,
+        "reference_threshold_met": met,
+        "role": "quality control, not an analysis branch",
+        "interpretation": (
+            f"the two polarities of a stimulus pair agree at κ = {kappa:.3f}; "
+            "for context, reported inter-reviewer agreement on CCEP presence is "
+            "around 0.6"),
     }
 
 

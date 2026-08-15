@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-08-15T04:11:57+00:00",
-    "git_commit": "HEAD-dirty",
+    "timestamp_utc": "2026-08-15T15:08:29+00:00",
+    "git_commit": "8a4779320495b27faa438727fdde9c1f04a137fa-dirty",
     "streef_version": "0.1.0",
     "python": "3.13.9",
     "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
@@ -27,6 +27,7 @@
     "amplitude_thresh": 2.6,
     "min_sd_uv": 50.0,
     "sel": 20.0,
+    "bipolar": false,
     "n1_offsets": [
       20,
       205
@@ -75,6 +76,7 @@
     "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\07_polarity_comparison.png",
     "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\08_n1_detection.png",
     "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\09_n1_distributions.png",
-    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\10_excluded_trials.png"
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\sub-01\\10_excluded_trials.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\stage1\\fig2_raw_to_ccep.png"
   ]
 }

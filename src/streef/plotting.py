@@ -289,6 +289,71 @@ def plot_exclusions(trials, qc, outdir: Path, name="10_excluded_trials.png") -> 
 
 # ------------------------------------------------------------- reliability ----
 
+def plot_stage1_summary(raw_uv, raw_start, stim_samples, epoch_uv, reref_uv,
+                        reference, waveform, detection, detections, outdir: Path,
+                        name="fig2_raw_to_ccep.png", ch_label="") -> Path:
+    """Figure 2 — one electrical pulse becoming one measured N1.
+
+    Five panels in the order the signal actually travels: raw trace with the
+    stimulus marked, the epoch it produces, what the adjusted CAR removes, the
+    detector's verdict on the resulting CCEP, and the latency distribution the
+    whole run yields. If any step were broken this figure would show it.
+    """
+    t = _epoch_times_ms()
+    fig, axes = plt.subplots(1, 5, figsize=(19, 3.6))
+
+    tr = (raw_start + np.arange(raw_uv.shape[0])) / config.FS
+    axes[0].plot(tr, raw_uv, lw=0.5, color="#2c3e50")
+    for s in stim_samples:
+        axes[0].axvline(s / config.FS, color=STIM_COLOR, lw=0.9, alpha=0.9)
+    axes[0].set_xlabel("time (s)")
+    axes[0].set_title("A · raw iEEG + SPES pulses")
+
+    axes[1].plot(t, epoch_uv, lw=0.8, color="#2c3e50")
+    axes[1].axvline(0, color=STIM_COLOR, lw=1.1)
+    axes[1].set_xlim(-500, 800)
+    axes[1].set_title("B · stimulus-aligned epoch")
+
+    axes[2].plot(t, epoch_uv, lw=0.8, color="#bdc3c7", label="before")
+    axes[2].plot(t, reref_uv, lw=0.9, color="#2c3e50", label="after")
+    axes[2].plot(t, reference, lw=0.9, color=STIM_COLOR, label="reference")
+    axes[2].axvline(0, color=GREY, lw=0.8)
+    axes[2].set_xlim(-300, 500)
+    axes[2].legend(fontsize=6, frameon=False)
+    axes[2].set_title("C · adjusted CAR")
+
+    lo = config.offset_to_ms(config.N1_WINDOW_OFFSETS[0])
+    hi = config.offset_to_ms(config.N1_WINDOW_OFFSETS[1])
+    axes[3].plot(t, waveform, lw=1.0, color="#2c3e50")
+    axes[3].axvspan(0, lo, color=STIM_COLOR, alpha=0.15)
+    axes[3].axvspan(lo, hi, color=N1_COLOR, alpha=0.12)
+    if detection.get("detected"):
+        axes[3].plot(detection["n1_latency_ms"], detection["n1_amplitude_uv"], "v",
+                     color=N1_COLOR, ms=11)
+        axes[3].set_title(f"D · N1 {detection['n1_latency_ms']:.0f} ms, "
+                          f"{detection['n1_amplitude_uv']:.0f} µV")
+    else:
+        axes[3].set_title("D · no N1 detected")
+    axes[3].axvline(0, color=STIM_COLOR, lw=1.0)
+    axes[3].set_xlim(-100, 400)
+
+    hits = detections[detections["detected"]]
+    axes[4].hist(hits["n1_latency_ms"], bins=35, color=N1_COLOR, alpha=0.85)
+    axes[4].set_xlabel("N1 latency (ms)")
+    axes[4].set_ylabel("count")
+    axes[4].set_title(f"E · all detections (n={len(hits)})")
+
+    for ax in axes[:4]:
+        ax.set_ylabel("µV")
+    for ax in axes:
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(alpha=0.15, linewidth=0.4)
+    if ch_label:
+        fig.suptitle(ch_label, fontsize=9, y=1.03)
+    fig.tight_layout()
+    return _save(fig, outdir, name)
+
+
 def plot_reliability(repeat, agreement, outdir: Path,
                      name="11_reliability.png") -> Path:
     """Hypothesis B at a glance: k/5 consistency, amplitude CV, polarity agreement."""

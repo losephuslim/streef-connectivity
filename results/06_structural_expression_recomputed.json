@@ -1,0 +1,193 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T15:02:47+00:00",
+    "git_commit": "8a4779320495b27faa438727fdde9c1f04a137fa-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "06_structural_expression",
+    "ec_source": "recomputed"
+  },
+  "stage2": {
+    "summary": {
+      "n_patients": 13,
+      "n_positive": 13,
+      "median_delta": 0.24606361380554925,
+      "iqr_delta": [
+        0.20943764029456935,
+        0.35052457055881714
+      ],
+      "min_delta": 0.04376907679627565,
+      "max_delta": 0.5034852429210442,
+      "median_ec_rate_sc1": 0.476280834914611,
+      "median_ec_rate_sc0": 0.18635689569945627,
+      "sign_test_p": 0.000244140625,
+      "wilcoxon_p": 0.000244140625,
+      "delta_vs_n": {
+        "spearman_rho": -0.5824175824175823,
+        "p": 0.0367413343586543
+      }
+    },
+    "median_distance_sc1_mm": 27.994855394161263,
+    "median_distance_sc0_mm": 44.16234078791356,
+    "distance_bands": [
+      {
+        "band": "(0, 15]",
+        "n_sc1": 1431,
+        "n_sc0": 1324,
+        "ec_rate_sc1": 0.6540880503144654,
+        "ec_rate_sc0": 0.6155589123867069,
+        "delta_pooled": 0.03852913792775847,
+        "n_patients_evaluable": 13,
+        "n_patients_positive": 8,
+        "median_patient_delta": 0.023963133640553025
+      },
+      {
+        "band": "(15, 25]",
+        "n_sc1": 1145,
+        "n_sc0": 2913,
+        "ec_rate_sc1": 0.5292576419213973,
+        "ec_rate_sc0": 0.3820803295571576,
+        "delta_pooled": 0.14717731236423975,
+        "n_patients_evaluable": 13,
+        "n_patients_positive": 9,
+        "median_patient_delta": 0.06993464052287579
+      },
+      {
+        "band": "(25, 35]",
+        "n_sc1": 881,
+        "n_sc0": 4009,
+        "ec_rate_sc1": 0.2996594778660613,
+        "ec_rate_sc0": 0.20803192816163632,
+        "delta_pooled": 0.09162754970442497,
+        "n_patients_evaluable": 12,
+        "n_patients_positive": 5,
+        "median_patient_delta": -0.01586230516350269
+      },
+      {
+        "band": "(35, 50]",
+        "n_sc1": 796,
+        "n_sc0": 6343,
+        "ec_rate_sc1": 0.1934673366834171,
+        "ec_rate_sc0": 0.08182248147564244,
+        "delta_pooled": 0.11164485520777465,
+        "n_patients_evaluable": 10,
+        "n_patients_positive": 5,
+        "median_patient_delta": 0.0466057460313984
+      },
+      {
+        "band": "(50, 1000]",
+        "n_sc1": 1328,
+        "n_sc0": 9919,
+        "ec_rate_sc1": 0.04969879518072289,
+        "ec_rate_sc0": 0.03397519911281379,
+        "delta_pooled": 0.0157235960679091,
+        "n_patients_evaluable": 10,
+        "n_patients_positive": 3,
+        "median_patient_delta": -0.004068592857044019
+      }
+    ]
+  },
+  "stage3": {
+    "summary": {
+      "n_patients": 11,
+      "n_positive": 11,
+      "median_delta": 0.21311106104978597,
+      "iqr_delta": [
+        0.12311417807139378,
+        0.4657287163563598
+      ],
+      "min_delta": 0.01749374427074299,
+      "max_delta": 0.6588235294117647,
+      "median_ec_rate_sc1": 0.34782608695652173,
+      "median_ec_rate_sc0": 0.16040100250626566,
+      "sign_test_p": 0.0009765625,
+      "wilcoxon_p": 0.0009765625,
+      "delta_vs_n": {
+        "spearman_rho": -0.6636363636363638,
+        "p": 0.0259841339187655
+      }
+    },
+    "distance_bands": [
+      {
+        "band": "(0, 15]",
+        "n_sc1": 182,
+        "n_sc0": 255,
+        "ec_rate_sc1": 0.7967032967032966,
+        "ec_rate_sc0": 0.6941176470588235,
+        "delta_pooled": 0.10258564964447314,
+        "n_patients_evaluable": 8,
+        "n_patients_positive": 6,
+        "median_patient_delta": 0.11050724637681159
+      },
+      {
+        "band": "(15, 25]",
+        "n_sc1": 273,
+        "n_sc0": 656,
+        "ec_rate_sc1": 0.5384615384615384,
+        "ec_rate_sc0": 0.38871951219512196,
+        "delta_pooled": 0.14974202626641647,
+        "n_patients_evaluable": 9,
+        "n_patients_positive": 6,
+        "median_patient_delta": 0.04607142857142865
+      },
+      {
+        "band": "(25, 35]",
+        "n_sc1": 269,
+        "n_sc0": 862,
+        "ec_rate_sc1": 0.2788104089219331,
+        "ec_rate_sc0": 0.23897911832946636,
+        "delta_pooled": 0.039831290592466734,
+        "n_patients_evaluable": 8,
+        "n_patients_positive": 3,
+        "median_patient_delta": -0.04078590785907858
+      },
+      {
+        "band": "(35, 50]",
+        "n_sc1": 229,
+        "n_sc0": 1425,
+        "ec_rate_sc1": 0.28820960698689957,
+        "ec_rate_sc0": 0.12280701754385964,
+        "delta_pooled": 0.16540258944303993,
+        "n_patients_evaluable": 6,
+        "n_patients_positive": 4,
+        "median_patient_delta": 0.06553976805313874
+      },
+      {
+        "band": "(50, 1000]",
+        "n_sc1": 489,
+        "n_sc0": 2192,
+        "ec_rate_sc1": 0.03885480572597137,
+        "ec_rate_sc0": 0.054288321167883215,
+        "delta_pooled": -0.015433515441911842,
+        "n_patients_evaluable": 4,
+        "n_patients_positive": 3,
+        "median_patient_delta": 0.03762531328320802
+      }
+    ]
+  },
+  "soz_vs_overall": {
+    "available": true,
+    "subset_a": "boundary",
+    "subset_b": "all pairs",
+    "n_patients": 11,
+    "median_delta_a": 0.21311106104978597,
+    "median_delta_b": 0.24606361380554925,
+    "median_difference": -0.026275332525532658,
+    "n_a_greater": 5,
+    "sign_test_p": 1.0,
+    "wilcoxon_p": 0.7646484375
+  },
+  "figures": [
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\stage23\\fig3_primary_recomputed.png",
+    "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\stage23\\fig4_soz_recomputed.png"
+  ]
+}

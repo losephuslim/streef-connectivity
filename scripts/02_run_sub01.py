@@ -214,9 +214,18 @@ def _draw(result, cmap, paths, figdir, cfg, example_pair) -> list:
         title=f"N1 detection, {ex['pair']} -> {cmap.node_names[target_idx]}"))
 
     # 9-10. distributions and exclusions
-    figs.append(plotting.plot_n1_distributions(
-        pooled[pooled["reason"] != "stimulated_channel"], figdir))
+    scored = pooled[pooled["reason"] != "stimulated_channel"]
+    figs.append(plotting.plot_n1_distributions(scored, figdir))
     figs.append(plotting.plot_exclusions(result.trials, result.qc, figdir))
+
+    # Figure 2 of the four headline figures: the whole chain in one row.
+    figs.append(plotting.plot_stage1_summary(
+        raw_uv=seg[0], raw_start=start, stim_samples=stim_in_window,
+        epoch_uv=ex["raw_epoch"][target_idx], reref_uv=ex["reref_epoch"][target_idx],
+        reference=ex["reference"], waveform=best_wave, detection=det,
+        detections=scored, outdir=figdir.parent / "stage1",
+        ch_label=(f"sub-{cmap.subject} · {ex['pair']} → "
+                  f"{cmap.node_names[target_idx]} · {cmap.modality}")))
     return figs
 
 

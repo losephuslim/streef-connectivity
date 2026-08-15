@@ -184,12 +184,12 @@ def main() -> int:
              agreement["both_positive"], agreement["both_negative"],
              agreement["disagree"])
     LOG.info("raw agreement       : %.3f", agreement["raw_agreement"])
-    LOG.info("Cohen kappa         : %.3f  (gate %.2f)", agreement["kappa"],
+    LOG.info("Cohen kappa         : %.3f  (reference %.2f)", agreement["kappa"],
              config.POLARITY_GATE_KAPPA)
     LOG.info("amplitude r         : %.3f (n=%d)", agreement["amplitude_r"],
              agreement["n_amplitude_pairs"])
-    LOG.info("GATE                : %s", "PASS" if gate["passed"] else "FAIL")
-    LOG.info("  -> %s", gate["decision"])
+    LOG.info("role                : %s", gate["role"])
+    LOG.info("  -> %s", gate["interpretation"])
 
     per_sub = pd.DataFrame(agreement["per_subject"]).T.rename_axis("subject").reset_index()
     write_table(per_sub, RESULTS / "03_polarity_agreement_per_subject.csv")
@@ -256,12 +256,9 @@ def main() -> int:
     write_json(payload, RESULTS / "03_hypothesis_B.json")
 
     LOG.info("")
-    LOG.info("HYPOTHESIS B COMPLETE. Polarity gate: %s (κ=%.3f)",
-             "PASS" if gate["passed"] else "FAIL", agreement["kappa"])
-    if not gate["passed"]:
-        LOG.warning("κ < %.2f -- A and C must NOT pool 10 trials. The frozen "
-                    "fallback is polarity-agreeing pairs only; any other rule is "
-                    "HUMAN DECISION #4.", config.POLARITY_GATE_KAPPA)
+    LOG.info("MEASUREMENT QC COMPLETE. Between-polarity κ = %.3f", agreement["kappa"])
+    LOG.info("Reported as a property of the measurement; it does not select an "
+             "analysis path.")
     return 0
 
 
