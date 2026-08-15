@@ -23,7 +23,14 @@ FIGURES = REPO / "figures"
 LOGS = RESULTS / "logs"
 
 
-def setup_logging(name: str) -> logging.Logger:
+def setup_logging(name: str, preserve: bool = False) -> logging.Logger:
+    """Console + file logging.
+
+    ``preserve=True`` writes to a timestamped file that no later run can
+    overwrite. Confirmatory runs use it: the log *is* part of the result, and a
+    sensitivity run must not be able to erase the record of the one-shot run it
+    is a sensitivity to.
+    """
     LOGS.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
@@ -35,7 +42,13 @@ def setup_logging(name: str) -> logging.Logger:
     stream.setFormatter(fmt)
     logger.addHandler(stream)
 
-    fh = logging.FileHandler(LOGS / f"{name}.log", mode="w", encoding="utf-8")
+    if preserve:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        path = LOGS / f"{name}_{stamp}.log"
+        mode = "x"          # refuse to clobber, rather than silently append
+    else:
+        path, mode = LOGS / f"{name}.log", "w"
+    fh = logging.FileHandler(path, mode=mode, encoding="utf-8")
     fh.setFormatter(logging.Formatter(
         "%(asctime)s  %(levelname)-7s  %(message)s"))
     logger.addHandler(fh)

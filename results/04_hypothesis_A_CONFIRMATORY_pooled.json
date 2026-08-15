@@ -1,0 +1,269 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-15T12:10:08+00:00",
+    "git_commit": "753c9a3feeba5c25c82ad4955412b0f2c596154f-dirty",
+    "streef_version": "0.1.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "04_hypothesis_A",
+    "mode": "CONFIRMATORY"
+  },
+  "role": "SENSITIVITY (pooled EC; the polarity gate declined to authorise pooling)",
+  "ec_source": "pooled",
+  "polarity_gate": {
+    "kappa": 0.5803395856004422,
+    "threshold": 0.6,
+    "passed": false,
+    "decision": "DO NOT POOL -- frozen fallback is polarity-agreeing pairs only; any other rule requires HUMAN DECISION #4"
+  },
+  "null_space_note": "sub-11 and sub-12 admit a single configuration and contribute no permutation variation; they remain in the observed effect-size analysis (DECISIONS.md D-003 개정 1)",
+  "primary_permutation": {
+    "test": "spatially constrained permutation",
+    "observed_statistic": 0.04570736810200182,
+    "n_permutations": 10000,
+    "n_valid_permutations": 10000,
+    "p_two_sided": 0.3006699330066993,
+    "null_mean": 0.03324267859039146,
+    "null_sd": 0.024096633426844573,
+    "per_subject": [
+      {
+        "subject": "01",
+        "statistic": -0.126723408858469,
+        "n_sc1": 1482,
+        "n_boundary": 669,
+        "n_zero_soz": 608,
+        "n_soz_soz": 205
+      },
+      {
+        "subject": "02",
+        "statistic": 0.44306418219461696,
+        "n_sc1": 498,
+        "n_boundary": 13,
+        "n_zero_soz": 483,
+        "n_soz_soz": 2
+      },
+      {
+        "subject": "03",
+        "statistic": -0.09123226078403823,
+        "n_sc1": 758,
+        "n_boundary": 110,
+        "n_zero_soz": 647,
+        "n_soz_soz": 1
+      },
+      {
+        "subject": "04",
+        "statistic": -0.012220817530552042,
+        "n_sc1": 495,
+        "n_boundary": 133,
+        "n_zero_soz": 339,
+        "n_soz_soz": 23
+      },
+      {
+        "subject": "05",
+        "statistic": 0.30622801572522246,
+        "n_sc1": 527,
+        "n_boundary": 179,
+        "n_zero_soz": 324,
+        "n_soz_soz": 24
+      },
+      {
+        "subject": "06",
+        "statistic": -0.15457875457875458,
+        "n_sc1": 106,
+        "n_boundary": 21,
+        "n_zero_soz": 65,
+        "n_soz_soz": 20
+      },
+      {
+        "subject": "07",
+        "statistic": 0.5,
+        "n_sc1": 73,
+        "n_boundary": 8,
+        "n_zero_soz": 62,
+        "n_soz_soz": 3
+      },
+      {
+        "subject": "08",
+        "statistic": 0.2622362869198312,
+        "n_sc1": 336,
+        "n_boundary": 79,
+        "n_zero_soz": 240,
+        "n_soz_soz": 17
+      },
+      {
+        "subject": "10",
+        "statistic": 0.009463979766663966,
+        "n_sc1": 255,
+        "n_boundary": 103,
+        "n_zero_soz": 119,
+        "n_soz_soz": 33
+      },
+      {
+        "subject": "11",
+        "statistic": -0.022017837235228543,
+        "n_sc1": 275,
+        "n_boundary": 104,
+        "n_zero_soz": 138,
+        "n_soz_soz": 33
+      },
+      {
+        "subject": "12",
+        "statistic": 0.01599671862182117,
+        "n_sc1": 134,
+        "n_boundary": 23,
+        "n_zero_soz": 106,
+        "n_soz_soz": 5
+      }
+    ],
+    "seed": 20260815,
+    "alpha": 0.05,
+    "significant": false
+  },
+  "naive_permutation": {
+    "test": "naive permutation",
+    "observed_statistic": 0.04570736810200182,
+    "n_permutations": 10000,
+    "n_valid_permutations": 10000,
+    "p_two_sided": 0.10978902109789021,
+    "null_mean": 0.001201952207815027,
+    "null_sd": 0.028627506942961532,
+    "per_subject": [
+      {
+        "subject": "01",
+        "statistic": -0.126723408858469,
+        "n_sc1": 1482,
+        "n_boundary": 669,
+        "n_zero_soz": 608,
+        "n_soz_soz": 205
+      },
+      {
+        "subject": "02",
+        "statistic": 0.44306418219461696,
+        "n_sc1": 498,
+        "n_boundary": 13,
+        "n_zero_soz": 483,
+        "n_soz_soz": 2
+      },
+      {
+        "subject": "03",
+        "statistic": -0.09123226078403823,
+        "n_sc1": 758,
+        "n_boundary": 110,
+        "n_zero_soz": 647,
+        "n_soz_soz": 1
+      },
+      {
+        "subject": "04",
+        "statistic": -0.012220817530552042,
+        "n_sc1": 495,
+        "n_boundary": 133,
+        "n_zero_soz": 339,
+        "n_soz_soz": 23
+      },
+      {
+        "subject": "05",
+        "statistic": 0.30622801572522246,
+        "n_sc1": 527,
+        "n_boundary": 179,
+        "n_zero_soz": 324,
+        "n_soz_soz": 24
+      },
+      {
+        "subject": "06",
+        "statistic": -0.15457875457875458,
+        "n_sc1": 106,
+        "n_boundary": 21,
+        "n_zero_soz": 65,
+        "n_soz_soz": 20
+      },
+      {
+        "subject": "07",
+        "statistic": 0.5,
+        "n_sc1": 73,
+        "n_boundary": 8,
+        "n_zero_soz": 62,
+        "n_soz_soz": 3
+      },
+      {
+        "subject": "08",
+        "statistic": 0.2622362869198312,
+        "n_sc1": 336,
+        "n_boundary": 79,
+        "n_zero_soz": 240,
+        "n_soz_soz": 17
+      },
+      {
+        "subject": "10",
+        "statistic": 0.009463979766663966,
+        "n_sc1": 255,
+        "n_boundary": 103,
+        "n_zero_soz": 119,
+        "n_soz_soz": 33
+      },
+      {
+        "subject": "11",
+        "statistic": -0.022017837235228543,
+        "n_sc1": 275,
+        "n_boundary": 104,
+        "n_zero_soz": 138,
+        "n_soz_soz": 33
+      },
+      {
+        "subject": "12",
+        "statistic": 0.01599671862182117,
+        "n_sc1": 134,
+        "n_boundary": 23,
+        "n_zero_soz": 106,
+        "n_soz_soz": 5
+      }
+    ],
+    "seed": 20260815,
+    "alpha": 0.05,
+    "significant": false
+  },
+  "glmm": {
+    "fitted": true,
+    "n_obs": 4939,
+    "n_subjects": 11,
+    "fixed_effects": "ec ~ C(soz_category, Treatment('zero_soz')) + log_distance",
+    "random_effects": [
+      "subject",
+      "elec_i",
+      "elec_j"
+    ],
+    "params": {
+      "Intercept": 6.960724744958766,
+      "C(soz_category, Treatment('zero_soz'))[T.boundary]": 0.5533763878174707,
+      "C(soz_category, Treatment('zero_soz'))[T.soz_soz]": 0.3574602417295004,
+      "log_distance": -2.5845980554937396
+    },
+    "sd": {
+      "Intercept": 0.04079633464644891,
+      "C(soz_category, Treatment('zero_soz'))[T.boundary]": 0.07561779624341501,
+      "C(soz_category, Treatment('zero_soz'))[T.soz_soz]": 0.15236514881977703,
+      "log_distance": 0.012017826017450994
+    },
+    "boundary_vs_zero_soz": {
+      "term": "C(soz_category, Treatment('zero_soz'))[T.boundary]",
+      "log_odds": 0.5533763878174707,
+      "se": 0.07561779624341501,
+      "odds_ratio": 1.7391150429075626,
+      "ci95_or": [
+        1.4995506659221336,
+        2.0169516117066135
+      ],
+      "note": "variational Bayes interval; secondary to the permutation p"
+    }
+  },
+  "block_unit": "geometry",
+  "confirmatory_executed": true,
+  "interpretation_boundary": "Positive means: SOZ involvement is associated with the SPES-derived electrophysiological expression of structurally connected edges. It does NOT mean seizures propagate along these tracts."
+}

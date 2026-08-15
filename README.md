@@ -310,13 +310,47 @@ The near-zero subject ICC meets the pre-registered falsification criterion for B
 once amplitude and distance are accounted for, patient identity adds essentially
 nothing, so reliability is largely **a shadow of SNR**.
 
-### Hypotheses A and C
+### Hypothesis A (confirmatory run executed 2026-08-15)
 
-**PENDING CONFIRMATORY RUN.** Implemented, unit-tested, and validated on synthetic
-cohorts (permutation calibrated at 4.0% rejection under the null across 200 null
-cohorts; planted effects recovered). The EC × SOZ cross-table and the directional
-asymmetry distribution have **not been computed** — the code refuses to compute
-them on real data without explicit authorisation.
+Primary input: polarity-concordant EC, because the pooling gate failed. Primary
+test: geometry-constrained permutation, 10,000 draws, seed 20260815.
+
+| | statistic | p | verdict |
+|---|---|---|---|
+| **spatially constrained permutation (primary)** | +0.0583 | **0.152** | **not significant** |
+| naive permutation (anti-conservative, reference) | +0.0583 | 0.035 | — |
+| GLMM boundary vs 0-SOZ (secondary effect size) | OR 2.29 | CI95 [1.95, 2.69] | — |
+| pooled-EC sensitivity | +0.0457 | 0.301 | not significant |
+
+**A is negative under its pre-registered primary test.** Within the claim boundary
+fixed before the result was seen: *SOZ involvement was not associated with the
+SPES-derived electrophysiological expression of structurally connected edges.*
+This is **not** a rejection of Jeong et al.'s premise — SPES response and ictal
+propagation are different phenomena.
+
+The divergence between the primary test and the two subordinate numbers is the
+point of the design. The permutation null has **mean +0.027, not zero**:
+spatially clustered SOZ labels generate a positive boundary-vs-0-SOZ difference on
+their own, and the observed +0.058 sits ~1.1 SD above that. The naive permutation
+and the GLMM both compare against zero and therefore credit spatial structure as
+effect. The frozen plan demoted both in advance for exactly this reason.
+
+Per-subject statistics are heterogeneous, and weight matters: sub-01 carries the
+largest denominator (1,482 SC=1 pairs) and is slightly **negative** (−0.048),
+while the two largest positive values rest on 13 and 8 boundary pairs.
+
+Caveat carried from D-003: sub-11 and sub-12 admit a single permutation
+configuration and contribute no variation to the null, so effective power comes
+from 9 subjects rather than 11.
+
+Logs preserved under `results/logs/04_hypothesis_A_*Z.log`.
+
+### Hypothesis C
+
+**PENDING CONFIRMATORY RUN.** Implemented, unit-tested, and synthetic-validated
+(recovers a planted outflow bias, null under symmetry, purity rule enforced). The
+directional asymmetry distribution has **not been computed** — the code refuses to
+compute it on real data without explicit authorisation.
 
 ---
 

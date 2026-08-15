@@ -38,6 +38,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import sys
 
 import numpy as np
 import pandas as pd
@@ -61,7 +62,7 @@ from streef.statistics import (
     spatial_permutation_test,
 )
 
-LOG = setup_logging("04_hypothesis_A")
+LOG = setup_logging("04_hypothesis_A", preserve="--go" in sys.argv)
 COHORT = RESULTS / "cohort"
 
 # HUMAN DECISION #2, resolved 2026-08-15: geometry-specific constrained
@@ -365,9 +366,21 @@ def main() -> int:
     LOG.warning("naive   p = %.5f (anti-conservative, reference only)",
                 naive["p_two_sided"])
 
-    write_table(pairs, RESULTS / "04_hypothesis_A_pairs.csv")
+    # Output names carry the EC source so a sensitivity run cannot overwrite the
+    # confirmatory record it is a sensitivity to.
+    tag = args.ec_source
+    write_table(pairs, RESULTS / f"04_hypothesis_A_pairs_{tag}.csv")
     write_json({"provenance": provenance({"script": "04_hypothesis_A",
                                           "mode": "CONFIRMATORY"}),
+                "role": ("PRIMARY CONFIRMATORY" if tag == "concordant"
+                         else "SENSITIVITY (pooled EC; the polarity gate declined "
+                              "to authorise pooling)"),
+                "ec_source": tag,
+                "polarity_gate": gate,
+                "null_space_note": (
+                    "sub-11 and sub-12 admit a single configuration and contribute "
+                    "no permutation variation; they remain in the observed "
+                    "effect-size analysis (DECISIONS.md D-003 개정 1)"),
                 "primary_permutation": primary, "naive_permutation": naive,
                 "glmm": glmm, "block_unit": args.block,
                 "confirmatory_executed": True,
@@ -376,7 +389,7 @@ def main() -> int:
                     "SPES-derived electrophysiological expression of structurally "
                     "connected edges. It does NOT mean seizures propagate along "
                     "these tracts.")},
-               RESULTS / "04_hypothesis_A_CONFIRMATORY.json")
+               RESULTS / f"04_hypothesis_A_CONFIRMATORY_{tag}.json")
     return 0
 
 
