@@ -40,7 +40,11 @@ from _bootstrap import RESULTS, provenance, setup_logging, write_json, write_tab
 from streef import config
 from streef.channel_mapping import build_channel_map, load_sc
 from streef.io import dataset_root, find_runs
-from streef.statistics import hypothesis_c_test
+from streef.statistics import (
+    hypothesis_c_baseline,
+    hypothesis_c_permutation,
+    hypothesis_c_test,
+)
 
 LOG = setup_logging("05_hypothesis_C", preserve="--go" in sys.argv)
 COHORT = RESULTS / "cohort"
@@ -308,10 +312,49 @@ def main() -> int:
     directional["real_data"] = True
 
     result = hypothesis_c_test(directional, unblind=True)
-    LOG.warning("discordant pairs %d | outflow %d (%.3f) | p=%.5f",
+    LOG.warning("discordant pairs %d | outflow %d (%.3f) | pooled binomial p=%.3e",
                 result.get("n_discordant", 0), result.get("n_outflow", 0),
                 result.get("proportion_outflow", float("nan")),
                 result.get("binomial_p", float("nan")))
+    glmm = result.get("glmm", {})
+    if glmm.get("proportion") is not None:
+        LOG.warning("GLMM (1|patient) [PRIMARY]: proportion %.4f  CI95 [%.4f, %.4f]",
+                    glmm["proportion"], *glmm["ci95_proportion"])
+
+    # ---- pre-registered companions (frozen plan §3-C) -----------------------
+    LOG.info("")
+    LOG.info("=== WITHIN-PATIENT PERMUTATION (reported alongside) ===")
+    perm = hypothesis_c_permutation(directional)
+    if perm.get("available"):
+        LOG.info("statistic (%s): %.4f", perm["statistic_definition"],
+                 perm["statistic"])
+        LOG.info("null %.4f +- %.4f | p = %.5f | significant = %s",
+                 perm["null_mean"], perm["null_sd"], perm["p_two_sided"],
+                 perm["significant"])
+        LOG.info("per subject (n discordant, outflow proportion):")
+        for s, v in sorted(perm["per_subject"].items()):
+            LOG.info("   sub-%-4s n=%-4d %.3f", s, v["n_discordant"],
+                     v["outflow_proportion"])
+    else:
+        LOG.info("unavailable: %s", perm.get("reason"))
+
+    LOG.info("")
+    LOG.info("=== DISCORDANCE BASELINE BY SOZ CATEGORY ===")
+    base = hypothesis_c_baseline(directional)
+    if base.get("available"):
+        LOG.info("%-12s %10s %12s %12s", "category", "pairs", "discordant", "rate")
+        for cat in ("boundary", "zero_soz", "soz_soz"):
+            c = base["by_category"].get(cat, {})
+            if not c.get("n_both_directions"):
+                LOG.info("%-12s %10d %12s %12s", cat, 0, "-", "-")
+                continue
+            LOG.info("%-12s %10d %12d %12.4f", cat, c["n_both_directions"],
+                     c["n_discordant"], c["discordance_rate"])
+        if "boundary_minus_zero_soz" in base:
+            LOG.info("boundary - 0-SOZ discordance rate: %+.4f",
+                     base["boundary_minus_zero_soz"])
+        LOG.info("(no outflow proportion is defined for 0-SOZ or SOZ-SOZ pairs; "
+                 "only the rate is comparable)")
 
     tag = args.ec_source
     write_table(directional, RESULTS / f"05_hypothesis_C_directional_{tag}.csv")
@@ -320,7 +363,10 @@ def main() -> int:
                 "role": ("PRIMARY CONFIRMATORY" if tag == "concordant"
                          else "SENSITIVITY (pooled EC)"),
                 "ec_source": tag,
-                "result": result, "confirmatory_executed": True,
+                "result": result,
+                "within_patient_permutation": perm,
+                "discordance_baseline": base,
+                "confirmatory_executed": True,
                 "interpretation_boundary": (
                     "Positive means: SPES-derived directional response asymmetry "
                     "aligns with the SOZ -> non-SOZ orientation. It does NOT mean "

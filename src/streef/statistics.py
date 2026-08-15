@@ -435,6 +435,161 @@ def build_directional_table(detections: pd.DataFrame, cmap, sc: np.ndarray,
     return pd.DataFrame(rows)
 
 
+def _pair_up_directions(edges: pd.DataFrame) -> pd.DataFrame:
+    """Assemble the two directions of each electrode pair into one row.
+
+    ``edges`` carries directed measurements ``(subject, src, dst, src_soz,
+    dst_soz, detected)``. An electrode pair qualifies only when **both**
+    directions were measured, each by a pure stimulus pair containing the
+    respective source electrode.
+
+    Every SOZ category is returned; callers filter. ``soz_category`` reuses
+    :func:`categorise_pair`, so the boundary / SOZ-SOZ / 0-SOZ split is the same
+    one D-001 fixed for hypothesis A.
+    """
+    key = edges.set_index(["subject", "src", "dst"])
+    records, seen = [], set()
+    for (subject, i, j), row in key.iterrows():
+        if (subject, i, j) in seen:
+            continue
+        try:
+            back = key.loc[(subject, j, i)]
+        except KeyError:
+            continue                      # measurable in one direction only
+        seen.add((subject, i, j))
+        seen.add((subject, j, i))
+        soz_i, soz_j = bool(row["src_soz"]), bool(back["src_soz"])
+        records.append({
+            "subject": subject, "unit": f"{min(i, j)}|{max(i, j)}",
+            "forward_detected": bool(row["detected"]),
+            "backward_detected": bool(back["detected"]),
+            "forward_is_outflow": soz_i,
+            "soz_category": categorise_pair(soz_i, soz_j),
+        })
+    return pd.DataFrame(records)
+
+
+def _c_units(directional: pd.DataFrame) -> pd.DataFrame:
+    """Directional units for every SOZ category, built exactly as C builds them."""
+    df = directional[directional["source_pure"] & directional["source_soz"].notna()]
+    if df.empty:
+        return pd.DataFrame()
+    rows = []
+    for _, r in df.iterrows():
+        soz_src = bool(r["source_soz"])
+        for src, sc_flag in ((r["source_a"], r.get("sc_a_target", 1)),
+                             (r["source_b"], r.get("sc_b_target", 1))):
+            if src == r["target"] or int(sc_flag) != 1:
+                continue
+            rows.append({"subject": r["subject"], "src": src, "dst": r["target"],
+                         "src_soz": soz_src, "dst_soz": bool(r["target_soz"]),
+                         "detected": bool(r["detected"])})
+    if not rows:
+        return pd.DataFrame()
+    edges = (pd.DataFrame(rows)
+             .groupby(["subject", "src", "dst", "src_soz", "dst_soz"], dropna=False)
+             ["detected"].any().reset_index())
+    return _pair_up_directions(edges)
+
+
+def hypothesis_c_baseline(directional: pd.DataFrame) -> dict:
+    """Discordance rate by SOZ category -- the frozen plan's 0-SOZ baseline.
+
+    "기준선: 0-SOZ 쌍 불일치율" (plan §3-C). Direction disagreement is not by
+    itself evidence of anything: two directions of the same edge disagree at some
+    rate even with no SOZ involved, because detection is imperfect (hypothesis B
+    measured exactly how imperfect). This is the number the unilateral-SOZ
+    discordance rate has to be read against.
+
+    No outflow proportion is defined for 0-SOZ or SOZ-SOZ pairs -- neither
+    endpoint, or both, is SOZ, so "outward" has no referent. Only the rate is
+    comparable.
+    """
+    units = _c_units(directional)
+    if units.empty:
+        return {"available": False, "reason": "no directional units"}
+
+    out = {"available": True, "by_category": {}}
+    for cat in ("boundary", "zero_soz", "soz_soz"):
+        g = units[units["soz_category"] == cat]
+        if g.empty:
+            out["by_category"][cat] = {"n_both_directions": 0}
+            continue
+        disc = g["forward_detected"] != g["backward_detected"]
+        both_pos = g["forward_detected"] & g["backward_detected"]
+        out["by_category"][cat] = {
+            "n_both_directions": int(len(g)),
+            "n_discordant": int(disc.sum()),
+            "discordance_rate": float(disc.mean()),
+            "n_both_detected": int(both_pos.sum()),
+            "n_subjects": int(g["subject"].nunique()),
+            "per_subject_discordance": {
+                s: float((sg["forward_detected"] != sg["backward_detected"]).mean())
+                for s, sg in g.groupby("subject")},
+        }
+
+    b = out["by_category"].get("boundary", {})
+    z = out["by_category"].get("zero_soz", {})
+    if b.get("n_both_directions") and z.get("n_both_directions"):
+        out["boundary_minus_zero_soz"] = (b["discordance_rate"]
+                                          - z["discordance_rate"])
+    return out
+
+
+def hypothesis_c_permutation(directional: pd.DataFrame,
+                             n_perm: int = config.N_PERMUTATIONS,
+                             seed: int = config.PERMUTATION_SEED) -> dict:
+    """Within-patient permutation for C, reported alongside the GLMM (plan §3-C).
+
+    Null: for a discordant pair, whichever direction responded is equally likely
+    to be the outflow one. Each pair's label is flipped independently **within**
+    its patient, so patients stay intact as units.
+
+    Statistic: the **unweighted mean across patients** of each patient's outflow
+    proportion. Pooling the pairs instead would let sub-01 -- roughly half the
+    measurable pairs -- speak for the cohort, which is the pseudo-replication the
+    GLMM's random effect exists to prevent.
+    """
+    units = _c_units(directional)
+    if units.empty:
+        return {"available": False, "reason": "no directional units"}
+    units = units[units["soz_category"] == "boundary"]
+    disc = units[units["forward_detected"] != units["backward_detected"]].copy()
+    if disc.empty:
+        return {"available": False, "reason": "no discordant pairs"}
+
+    disc["outflow"] = np.where(disc["forward_detected"],
+                               disc["forward_is_outflow"],
+                               ~disc["forward_is_outflow"]).astype(int)
+
+    groups = [g["outflow"].to_numpy() for _, g in disc.groupby("subject")]
+    subjects = [s for s, _ in disc.groupby("subject")]
+    observed = float(np.mean([g.mean() for g in groups]))
+
+    rng = np.random.default_rng(seed)
+    null = np.empty(n_perm, dtype=float)
+    for p in range(n_perm):
+        null[p] = float(np.mean([rng.integers(0, 2, size=g.size).mean()
+                                 for g in groups]))
+
+    p_two = (1 + int(np.sum(np.abs(null - 0.5) >= abs(observed - 0.5)))) / (1 + n_perm)
+    return {
+        "available": True,
+        "statistic": observed,
+        "statistic_definition": "unweighted mean across patients of outflow proportion",
+        "n_permutations": n_perm,
+        "seed": seed,
+        "null_mean": float(null.mean()),
+        "null_sd": float(null.std(ddof=1)),
+        "p_two_sided": p_two,
+        "significant": bool(p_two < config.ALPHA),
+        "n_subjects": len(groups),
+        "per_subject": {s: {"n_discordant": int(g.size),
+                            "outflow_proportion": float(g.mean())}
+                        for s, g in zip(subjects, groups)},
+    }
+
+
 def hypothesis_c_test(directional: pd.DataFrame, unblind: bool = True) -> dict:
     """C: among direction-discordant unilateral-SOZ pairs, is the responding
     direction SOZ -> non-SOZ?
@@ -479,29 +634,8 @@ def hypothesis_c_test(directional: pd.DataFrame, unblind: bool = True) -> dict:
              .groupby(["subject", "src", "dst", "src_soz", "dst_soz"], dropna=False)
              ["detected"].any().reset_index())
 
-    # ---- pair up the two directions of each electrode pair ------------------
-    key = edges.set_index(["subject", "src", "dst"])
-    records = []
-    seen = set()
-    for (subject, i, j), row in key.iterrows():
-        if (subject, j, i) in seen or (subject, i, j) in seen:
-            continue
-        try:
-            back = key.loc[(subject, j, i)]
-        except KeyError:
-            continue                      # measurable in one direction only
-        seen.add((subject, i, j))
-        seen.add((subject, j, i))
-        soz_i, soz_j = bool(row["src_soz"]), bool(back["src_soz"])
-        if soz_i == soz_j:
-            continue                      # unilateral-SOZ pairs only
-        records.append({
-            "subject": subject, "unit": f"{min(i, j)}|{max(i, j)}",
-            "forward_detected": bool(row["detected"]),
-            "backward_detected": bool(back["detected"]),
-            "forward_is_outflow": soz_i,
-        })
-    units = pd.DataFrame(records)
+    units = _pair_up_directions(edges)
+    units = units[units["soz_category"] == "boundary"]
     if units.empty:
         return {"fitted": False,
                 "reason": "no unilateral-SOZ electrode pairs measurable in both directions",

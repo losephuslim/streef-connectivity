@@ -354,26 +354,43 @@ directions are measured by two *different* pure stimulus pairs.
 |---|---|---|
 | electrode pairs measurable in both directions | 839 | — |
 | direction-discordant pairs | 184 (9 subjects) | — |
-| outflow (SOZ → non-SOZ) | 126 / 184 = **0.685** | — |
+| outflow (SOZ → non-SOZ) | 126 / 184 = 0.685 | — |
 | **GLMM, intercept with patient random effect (primary)** | **0.583, CI95 [0.479, 0.681]** | **does not exclude 0.5** |
-| exact binomial, pairs pooled across patients (supplementary) | p = 5.9e-07, CI95 [0.612, 0.751] | ignores patient clustering |
+| **within-patient permutation** (mean of patient proportions) | **0.532**, null 0.500 ± 0.068, **p = 0.656** | **not significant** |
+| exact binomial, pairs pooled across patients (supplementary) | 0.685, p = 5.9e-07 | ignores patient clustering |
 
-**C is negative under its pre-registered test.** The frozen plan §3-C names the
-binomial GLMM `outflow ~ 1 + (1|patient)` as the test and the intercept exceeding
-50% as the criterion. Its interval includes 0.5.
+**C is negative under both of its pre-registered tests.**
 
-The pooled binomial looks decisive and is not: it treats 184 pairs as 184
-independent observations when they come from 9 patients, and sub-01 alone supplies
-about half the measurable pairs. This is the same failure mode the primary test for
-A was designed to avoid.
+The pooled binomial looks decisive and is an artefact of counting pairs instead of
+patients. Per-patient outflow proportions do not agree with each other at all:
+
+| sub | 05 | 08 | 11 | 01 | 02 | 06 | 03 | 04 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| discordant pairs | 79 | 16 | 6 | 36 | 2 | 2 | 18 | 13 | 12 |
+| outflow proportion | 0.98 | 0.94 | 0.83 | 0.53 | 0.50 | 0.50 | 0.28 | 0.15 | **0.08** |
+
+Patients split between outflow-dominant and **inflow**-dominant, and **sub-05 alone
+contributes 43% of all discordant pairs at 97.5% outflow**. Essentially the entire
+pooled signal is one patient. Weight patients equally and the statistic falls to
+0.532, indistinguishable from chance.
+
+#### Discordance baseline (frozen plan §3-C)
+
+| category | pairs | discordant | rate |
+|---|---|---|---|
+| boundary (unilateral SOZ) | 839 | 184 | 0.219 |
+| 0-SOZ | 1,830 | 382 | 0.209 |
+| SOZ-SOZ | 169 | 35 | 0.207 |
+
+The two directions of an edge disagree about **21% of the time regardless of SOZ
+involvement** (boundary − 0-SOZ = +0.011). Direction disagreement is therefore a
+property of the measurement, not of the SOZ — consistent with what hypothesis B
+found (between-polarity κ = 0.58, test-retest κ = 0.36). No outflow proportion is
+defined for 0-SOZ or SOZ-SOZ pairs, so only the rate is comparable.
 
 Within the claim boundary fixed in advance: *SPES-derived directional asymmetry was
 not shown to align with the SOZ → non-SOZ orientation.* Not: *seizures flow outward
 from the SOZ.*
-
-Two components specified in the frozen plan are **not yet implemented**: the
-within-patient permutation reported alongside, and the 0-SOZ discordance baseline.
-The result above is therefore incomplete relative to the plan.
 
 A first C run on 2026-08-15 computed nothing (`p=nan`) due to a unit-definition
 bug; it is documented as BUG-C-001 in `docs/DECISIONS.md`, its outputs and log are

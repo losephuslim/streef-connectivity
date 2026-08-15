@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-08-15T12:29:41+00:00",
-    "git_commit": "409497b6615a44646fb674d4d5887a382bddf995-dirty",
+    "timestamp_utc": "2026-08-15T12:38:30+00:00",
+    "git_commit": "496db48caf8b38faa0eb546cc209f7d45fada4d8-dirty",
     "streef_version": "0.1.0",
     "python": "3.13.9",
     "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
@@ -30,15 +30,125 @@
     ],
     "n_subjects": 9,
     "glmm": {
-      "intercept_log_odds": 0.3361417235080052,
-      "se": 0.21481293383998992,
-      "proportion": 0.5832529980730609,
+      "intercept_log_odds": 0.3361407528974399,
+      "se": 0.21481296540627903,
+      "proportion": 0.5832527621477621,
       "ci95_proportion": [
-        0.47878982951295335,
-        0.6807400977792718
+        0.47878957185731935,
+        0.6807399002798947
       ]
     },
     "fitted": true
+  },
+  "within_patient_permutation": {
+    "available": true,
+    "statistic": 0.5320279911524637,
+    "statistic_definition": "unweighted mean across patients of outflow proportion",
+    "n_permutations": 10000,
+    "seed": 20260815,
+    "null_mean": 0.500283389682282,
+    "null_sd": 0.06816232058924247,
+    "p_two_sided": 0.6558344165583442,
+    "significant": false,
+    "n_subjects": 9,
+    "per_subject": {
+      "01": {
+        "n_discordant": 36,
+        "outflow_proportion": 0.5277777777777778
+      },
+      "02": {
+        "n_discordant": 2,
+        "outflow_proportion": 0.5
+      },
+      "03": {
+        "n_discordant": 18,
+        "outflow_proportion": 0.2777777777777778
+      },
+      "04": {
+        "n_discordant": 13,
+        "outflow_proportion": 0.15384615384615385
+      },
+      "05": {
+        "n_discordant": 79,
+        "outflow_proportion": 0.9746835443037974
+      },
+      "06": {
+        "n_discordant": 2,
+        "outflow_proportion": 0.5
+      },
+      "08": {
+        "n_discordant": 16,
+        "outflow_proportion": 0.9375
+      },
+      "10": {
+        "n_discordant": 12,
+        "outflow_proportion": 0.08333333333333333
+      },
+      "11": {
+        "n_discordant": 6,
+        "outflow_proportion": 0.8333333333333334
+      }
+    }
+  },
+  "discordance_baseline": {
+    "available": true,
+    "by_category": {
+      "boundary": {
+        "n_both_directions": 839,
+        "n_discordant": 184,
+        "discordance_rate": 0.21930870083432658,
+        "n_both_detected": 56,
+        "n_subjects": 10,
+        "per_subject_discordance": {
+          "01": 0.0861244019138756,
+          "02": 0.2222222222222222,
+          "03": 0.2,
+          "04": 0.13541666666666666,
+          "05": 0.6583333333333333,
+          "06": 0.5,
+          "08": 0.36363636363636365,
+          "10": 0.34285714285714286,
+          "11": 0.35294117647058826,
+          "12": 0.0
+        }
+      },
+      "zero_soz": {
+        "n_both_directions": 1830,
+        "n_discordant": 382,
+        "discordance_rate": 0.2087431693989071,
+        "n_both_detected": 326,
+        "n_subjects": 10,
+        "per_subject_discordance": {
+          "01": 0.18529411764705883,
+          "02": 0.20786516853932585,
+          "03": 0.2151639344262295,
+          "04": 0.11711711711711711,
+          "05": 0.26153846153846155,
+          "06": 0.2564102564102564,
+          "08": 0.09433962264150944,
+          "10": 0.391304347826087,
+          "11": 0.5510204081632653,
+          "12": 0.5833333333333334
+        }
+      },
+      "soz_soz": {
+        "n_both_directions": 169,
+        "n_discordant": 35,
+        "discordance_rate": 0.20710059171597633,
+        "n_both_detected": 41,
+        "n_subjects": 7,
+        "per_subject_discordance": {
+          "01": 0.184,
+          "02": 0.0,
+          "04": 0.3333333333333333,
+          "05": 0.0,
+          "08": 0.2,
+          "10": 0.7,
+          "11": 1.0
+        }
+      }
+    },
+    "boundary_minus_zero_soz": 0.010565531435419467
   },
   "confirmatory_executed": true,
   "interpretation_boundary": "Positive means: SPES-derived directional response asymmetry aligns with the SOZ -> non-SOZ orientation. It does NOT mean seizures flow outward from the SOZ."
