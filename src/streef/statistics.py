@@ -120,11 +120,9 @@ def _block_shift_labels(labels: np.ndarray, blocks: np.ndarray,
                         rng: np.random.Generator) -> np.ndarray:
     """Circularly shift the SOZ label within each spatial block.
 
-    A block is one electrode group/shaft. Shifting inside it keeps the number of
-    SOZ contacts per block *and* their contiguity, so the permuted labels look
-    like plausible alternative SOZs rather than salt-and-pepper noise.
-
-    Block definition is HUMAN DECISION #2 -- the caller supplies ``blocks``.
+    Superseded for hypothesis A by :func:`geometry_translations` (HUMAN DECISION
+    #2, 2026-08-15) and kept only for the synthetic calibration cohorts, whose
+    blocks are 1-D by construction.
     """
     out = labels.copy()
     for b in np.unique(blocks):
@@ -132,6 +130,84 @@ def _block_shift_labels(labels: np.ndarray, blocks: np.ndarray,
         k = int(rng.integers(0, m.size)) if m.size > 1 else 0
         out[m] = np.roll(labels[m], k)
     return out
+
+
+def geometry_translations(array, soz_local: np.ndarray) -> list[tuple[int, int]]:
+    """Every valid rigid translation of the SOZ pattern within one array.
+
+    A translation ``(dr, dc)`` is valid only when **every** SOZ contact lands on a
+    contact that actually exists in this array. That single rule delivers all
+    three constraints the analyst specified:
+
+    * **no wrap-around** -- a shift pushing any labelled contact past the array
+      edge has no destination and is rejected, so the SOZ never teleports from
+      one edge to the opposite one
+    * **count-preserving** -- every labelled contact keeps a destination, so the
+      permuted SOZ has exactly as many contacts as the real one
+    * **shape-preserving** -- a rigid translation moves the whole pattern
+      together, so a contiguous SOZ stays contiguous
+
+    Holes matter: arrays lose contacts to ``ch_select``, and a shift landing on a
+    missing contact is rejected for the same reason as one landing off the edge.
+
+    Returns the list of valid ``(dr, dc)``, always including ``(0, 0)``.
+    """
+    present = {(int(r), int(c)) for r, c in array.rc}
+    labelled = [(int(r), int(c)) for (r, c), s in zip(array.rc, soz_local) if s]
+    if not labelled:
+        return [(0, 0)]
+
+    valid = []
+    for dr in range(-(array.n_rows - 1), array.n_rows):
+        for dc in range(-(array.n_cols - 1), array.n_cols):
+            if all((r + dr, c + dc) in present for r, c in labelled):
+                valid.append((dr, dc))
+    return valid or [(0, 0)]
+
+
+def translate_soz(soz: np.ndarray, arrays, rng: np.random.Generator,
+                  valid_cache: dict | None = None) -> np.ndarray:
+    """Independently translate the SOZ pattern within every array.
+
+    Arrays are moved independently because they are separate implants -- sub-03's
+    two 4x8 grids sit on surfaces 43.9 degrees apart and share only a contact-
+    numbering sequence.
+    """
+    out = np.zeros_like(soz, dtype=bool)
+    for arr in arrays:
+        soz_local = soz[arr.nodes]
+        key = id(arr)
+        if valid_cache is not None and key in valid_cache:
+            valid = valid_cache[key]
+        else:
+            valid = geometry_translations(arr, soz_local)
+            if valid_cache is not None:
+                valid_cache[key] = valid
+
+        dr, dc = valid[int(rng.integers(0, len(valid)))]
+        pos = {(int(r), int(c)): i for i, (r, c) in enumerate(arr.rc)}
+        for (r, c), s in zip(arr.rc, soz_local):
+            if s:
+                out[arr.nodes[pos[(int(r) + dr, int(c) + dc)]]] = True
+    return out
+
+
+def null_space_size(arrays, soz: np.ndarray) -> dict:
+    """How many distinct label configurations the constraint actually admits.
+
+    Worth reporting: a subject whose only valid translation is the identity
+    contributes nothing to the null distribution, and that fact should be visible
+    rather than buried inside a p-value.
+    """
+    per_array, total = {}, 1
+    for arr in arrays:
+        n = len(geometry_translations(arr, soz[arr.nodes]))
+        per_array[arr.name] = {"n_translations": n,
+                               "n_soz": int(soz[arr.nodes].sum()),
+                               "shape": f"{arr.n_rows}x{arr.n_cols}",
+                               "n_present": arr.n_present}
+        total *= n
+    return {"per_array": per_array, "total_configurations": total}
 
 
 def _subject_statistic(pairs: pd.DataFrame) -> float:
@@ -153,7 +229,8 @@ class _SubjectPerm:
     arrays and one EC vector, so a permutation is a few numpy ops.
     """
 
-    __slots__ = ("subject", "i", "j", "ec", "blocks", "soz", "n_sc1", "block_slices")
+    __slots__ = ("subject", "i", "j", "ec", "blocks", "soz", "n_sc1", "block_slices",
+                 "arrays", "_valid_cache")
 
     def __init__(self, d: dict):
         sc = np.asarray(d["sc"])
@@ -170,6 +247,8 @@ class _SubjectPerm:
         self.n_sc1 = int(keep.sum())
         self.block_slices = [np.flatnonzero(self.blocks == b)
                              for b in np.unique(self.blocks)]
+        self.arrays = d.get("arrays")          # geometry-constrained path
+        self._valid_cache = {}
 
     def statistic(self, soz: np.ndarray) -> float:
         k = soz[self.i].astype(np.int8) + soz[self.j].astype(np.int8)
@@ -183,6 +262,8 @@ class _SubjectPerm:
     def shuffle(self, rng: np.random.Generator, naive: bool) -> np.ndarray:
         if naive:
             return rng.permutation(self.soz)
+        if self.arrays is not None:
+            return translate_soz(self.soz, self.arrays, rng, self._valid_cache)
         out = self.soz.copy()
         for m in self.block_slices:
             if m.size > 1:

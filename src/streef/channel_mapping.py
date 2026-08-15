@@ -27,13 +27,14 @@ Rules (all hard errors, never warnings):
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from .io import DatasetError, RunPaths, parse_vhdr, read_tsv
+from .io import DatasetError, RunPaths, parse_vhdr, read_json, read_tsv
 
 ANALYSIS_TYPES = ("ECOG", "SEEG")
 
@@ -234,6 +235,8 @@ def build_channel_map(paths: RunPaths, root: Path) -> ChannelMap:
         "groups": elec_by_name["group"].tolist(),
         "hemisphere": elec_by_name["hemisphere"].tolist(),
         "non_analysis_channels": sorted(set_vhdr - set(node_names)),
+        "ieeg_electrode_groups": read_json(paths.ieeg_json).get(
+            "iEEGElectrodeGroups", ""),
     }
 
     return ChannelMap(
@@ -277,6 +280,149 @@ def spatial_groups(cmap: ChannelMap) -> np.ndarray:
             f"sub-{cmap.subject}: electrodes.tsv has no 'group' for some analysis nodes"
         )
     return np.asarray(groups, dtype=object)
+
+
+@dataclass(frozen=True)
+class ElectrodeArray:
+    """One physically distinct implanted array with its lattice.
+
+    ``rc[k]`` is the ``(row, col)`` lattice position of ``nodes[k]``. A SEEG shaft
+    is a 1 x N array, so a 1-D translation along it is just the 2-D case with
+    ``n_rows == 1`` -- the same code covers both.
+    """
+
+    name: str
+    nodes: np.ndarray        # analysis-node indices belonging to this array
+    rc: np.ndarray           # (len(nodes), 2) lattice coordinates
+    n_rows: int
+    n_cols: int
+
+    @property
+    def kind(self) -> str:
+        return "1d" if self.n_rows == 1 or self.n_cols == 1 else "2d"
+
+    @property
+    def n_present(self) -> int:
+        return len(self.nodes)
+
+
+def parse_electrode_groups(spec: str) -> list[tuple[str, int, int]]:
+    """Parse ``iEEGElectrodeGroups`` into ``(name, n_rows, n_cols)`` entries.
+
+    ``"ECoG;T[4x8];P[2x8];F[4x8,4x8]"`` -> T 4x8, P 2x8, F 4x8, F 4x8.
+    A name carrying two dimension pairs denotes two separate implants that share
+    a contact-numbering sequence (verified for sub-03: 43.9 deg between surface
+    normals, 103 mm jump at the boundary).
+    """
+    out: list[tuple[str, int, int]] = []
+    for entry in str(spec).split(";"):
+        entry = entry.strip()
+        m = re.match(r"^([A-Za-z][A-Za-z0-9_]*)\[(.+)\]$", entry)
+        if not m:
+            continue                      # "ECoG", "seeg", "strip" carry no geometry
+        name, dims = m.group(1), m.group(2)
+        for part in dims.split(","):
+            d = re.match(r"^\s*(\d+)\s*x\s*(\d+)\s*$", part)
+            if d:
+                out.append((name, int(d.group(1)), int(d.group(2))))
+    return out
+
+
+def electrode_arrays(cmap: ChannelMap, tolerance: float = 0.30) -> list[ElectrodeArray]:
+    """Reconstruct each array's lattice, verified against real coordinates.
+
+    Contacts number row-major with ``n_cols`` per row, which is checked rather
+    than trusted: lattice distance and euclidean distance must agree across every
+    pair in the array. A mismatch raises -- a wrong lattice would make the
+    permutation translate labels to the wrong neighbours while looking fine.
+    """
+    declared = parse_electrode_groups(cmap.notes.get("ieeg_electrode_groups", ""))
+    if not declared:
+        raise ChannelMappingError(
+            f"sub-{cmap.subject}: no iEEGElectrodeGroups geometry in the sidecar; "
+            "cannot build a geometry-constrained permutation."
+        )
+
+    numbers = {}
+    for i, name in enumerate(cmap.node_names):
+        m = re.match(r"^(.*?)(\d+)$", name)
+        if not m:
+            raise ChannelMappingError(
+                f"sub-{cmap.subject}: channel {name!r} has no trailing contact number"
+            )
+        numbers[i] = (m.group(1), int(m.group(2)))
+
+    by_stem: dict[str, list[tuple[int, int]]] = {}
+    for stem, n_rows, n_cols in declared:
+        by_stem.setdefault(stem, []).append((n_rows, n_cols))
+
+    arrays: list[ElectrodeArray] = []
+    for stem, dims in by_stem.items():
+        observed = sorted(num for _, (s, num) in numbers.items() if s == stem)
+        if not observed:
+            continue        # every contact of this array was dropped by ch_select
+
+        # Contact numbering does not restart per array: sub-01 numbers T01-T32
+        # then OT33-OT64. Snap the base to the block boundary implied by the
+        # first array's size, which also survives a missing first contact.
+        size0 = dims[0][0] * dims[0][1]
+        base = observed[0] - ((observed[0] - 1) % size0)
+
+        for j, (n_rows, n_cols) in enumerate(dims):
+            size = n_rows * n_cols
+            lo = base + sum(r * c for r, c in dims[:j])
+            hi = lo + size - 1
+
+            nodes, rc = [], []
+            for i, (s, num) in numbers.items():
+                if s != stem or not (lo <= num <= hi):
+                    continue
+                local = num - lo
+                nodes.append(i)
+                rc.append((local // n_cols, local % n_cols))
+            if not nodes:
+                continue
+
+            arr = ElectrodeArray(
+                name=stem if len(dims) == 1 else f"{stem}#{j + 1}",
+                nodes=np.asarray(nodes, dtype=int),
+                rc=np.asarray(rc, dtype=int), n_rows=n_rows, n_cols=n_cols,
+            )
+            _verify_lattice(cmap, arr, tolerance)
+            arrays.append(arr)
+
+    covered = np.concatenate([a.nodes for a in arrays]) if arrays else np.empty(0, int)
+    missing = sorted(set(range(cmap.n_nodes)) - set(covered.tolist()))
+    if missing:
+        raise ChannelMappingError(
+            f"sub-{cmap.subject}: {len(missing)} analysis nodes were not assigned to "
+            f"any declared array: {[cmap.node_names[i] for i in missing][:10]}. "
+            "The sidecar geometry does not cover the montage."
+        )
+    return arrays
+
+
+def _verify_lattice(cmap: ChannelMap, arr: ElectrodeArray, tolerance: float) -> None:
+    """Lattice distances must track real distances, or the row length is wrong."""
+    if arr.n_present < 3:
+        return
+    xyz = cmap.coordinates()[arr.nodes]
+    d_euclid, d_lattice = [], []
+    for a in range(arr.n_present):
+        for b in range(a + 1, arr.n_present):
+            d_euclid.append(float(np.linalg.norm(xyz[a] - xyz[b])))
+            d_lattice.append(float(np.linalg.norm(arr.rc[a] - arr.rc[b])))
+    d_euclid = np.asarray(d_euclid)
+    d_lattice = np.asarray(d_lattice)
+    if d_lattice.max() == 0:
+        return
+    r = float(np.corrcoef(d_euclid, d_lattice)[0, 1])
+    if r < 1 - tolerance:
+        raise ChannelMappingError(
+            f"sub-{cmap.subject} array {arr.name} ({arr.n_rows}x{arr.n_cols}): "
+            f"lattice and real geometry correlate at only r={r:.3f}. The assumed "
+            "row-major numbering with this row length is probably wrong."
+        )
 
 
 def electrode_shafts(cmap: ChannelMap) -> np.ndarray:

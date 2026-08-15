@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-08-15T04:06:29+00:00",
-    "git_commit": "HEAD-dirty",
+    "timestamp_utc": "2026-08-15T11:07:04+00:00",
+    "git_commit": "092e50bc0f2a9fc90df5931142e126df7d465653-dirty",
     "streef_version": "0.1.0",
     "python": "3.13.9",
     "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
@@ -30,7 +30,7 @@
     "11",
     "12"
   ],
-  "block_unit": "group",
+  "block_unit": "geometry",
   "ec_source": "pooled",
   "polarity_gate": {
     "kappa": 0.5803395856004422,
@@ -75,7 +75,7 @@
       "n_soz_soz": 205,
       "n_zero_soz": 608,
       "n_soz_nodes": 37,
-      "n_blocks": 2
+      "n_blocks": 7
     },
     {
       "subject": "02",
@@ -85,7 +85,7 @@
       "n_soz_soz": 2,
       "n_zero_soz": 483,
       "n_soz_nodes": 4,
-      "n_blocks": 2
+      "n_blocks": 7
     },
     {
       "subject": "03",
@@ -105,7 +105,7 @@
       "n_soz_soz": 23,
       "n_zero_soz": 339,
       "n_soz_nodes": 15,
-      "n_blocks": 2
+      "n_blocks": 5
     },
     {
       "subject": "05",
@@ -115,7 +115,7 @@
       "n_soz_soz": 24,
       "n_zero_soz": 324,
       "n_soz_nodes": 11,
-      "n_blocks": 2
+      "n_blocks": 5
     },
     {
       "subject": "06",
@@ -125,7 +125,7 @@
       "n_soz_soz": 20,
       "n_zero_soz": 65,
       "n_soz_nodes": 14,
-      "n_blocks": 1
+      "n_blocks": 6
     },
     {
       "subject": "07",
@@ -135,7 +135,7 @@
       "n_soz_soz": 3,
       "n_zero_soz": 62,
       "n_soz_nodes": 4,
-      "n_blocks": 1
+      "n_blocks": 10
     },
     {
       "subject": "08",
@@ -145,7 +145,7 @@
       "n_soz_soz": 17,
       "n_zero_soz": 240,
       "n_soz_nodes": 9,
-      "n_blocks": 1
+      "n_blocks": 9
     },
     {
       "subject": "10",
@@ -155,7 +155,7 @@
       "n_soz_soz": 33,
       "n_zero_soz": 119,
       "n_soz_nodes": 21,
-      "n_blocks": 1
+      "n_blocks": 9
     },
     {
       "subject": "11",
@@ -165,7 +165,7 @@
       "n_soz_soz": 33,
       "n_zero_soz": 138,
       "n_soz_nodes": 11,
-      "n_blocks": 1
+      "n_blocks": 8
     },
     {
       "subject": "12",
@@ -175,7 +175,7 @@
       "n_soz_soz": 5,
       "n_zero_soz": 106,
       "n_soz_nodes": 4,
-      "n_blocks": 1
+      "n_blocks": 8
     }
   ],
   "synthetic_validation": {
@@ -185,7 +185,7 @@
     "powered_p": 0.001996007984031936,
     "deterministic": true,
     "glmm_fitted": true,
-    "glmm_synthetic_or": 4.065456636164572,
+    "glmm_synthetic_or": 4.065456694636194,
     "passed": true
   },
   "confirmatory_executed": false,

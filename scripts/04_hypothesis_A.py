@@ -47,6 +47,7 @@ from _bootstrap import RESULTS, provenance, setup_logging, write_json, write_tab
 from streef import config
 from streef.channel_mapping import (
     build_channel_map,
+    electrode_arrays,
     electrode_shafts,
     load_sc,
     spatial_groups,
@@ -56,13 +57,18 @@ from streef.statistics import (
     build_pair_table,
     hypothesis_a_glmm,
     make_synthetic_cohort,
+    null_space_size,
     spatial_permutation_test,
 )
 
 LOG = setup_logging("04_hypothesis_A")
 COHORT = RESULTS / "cohort"
 
+# HUMAN DECISION #2, resolved 2026-08-15: geometry-specific constrained
+# permutation. "geometry" is the decided default; the other two are kept only as
+# reference arms, since both distort the structure they claim to preserve.
 BLOCK_CHOICES = {"group": spatial_groups, "shaft": electrode_shafts}
+DEFAULT_SCHEME = "geometry"
 
 
 EC_SOURCES = {
@@ -79,13 +85,15 @@ def load_subject_inputs(subjects, root, block: str, ec_source: str = "pooled") -
     Loads SC, SOZ, coordinates, blocks, and our recomputed EC. Assembling them is
     not the same as crossing them: no statistic is computed here.
     """
-    if block not in BLOCK_CHOICES:
-        raise SystemExit(f"--block must be one of {sorted(BLOCK_CHOICES)}")
+    if block not in BLOCK_CHOICES and block != DEFAULT_SCHEME:
+        raise SystemExit(
+            f"--block must be {DEFAULT_SCHEME} or one of {sorted(BLOCK_CHOICES)}")
 
     data = []
     for sub in subjects:
         paths = find_runs(sub, root)[0]
         cmap = build_channel_map(paths, root)
+        arrays = electrode_arrays(cmap) if block == DEFAULT_SCHEME else None
         ec_path = COHORT / EC_SOURCES[ec_source][0].format(sub=sub)
         if not ec_path.is_file():
             raise SystemExit(
@@ -96,14 +104,16 @@ def load_subject_inputs(subjects, root, block: str, ec_source: str = "pooled") -
         ec = np.atleast_2d(ec)
         sc = load_sc(sub, root)
         soz = cmap.soz_mask()
-        blocks = BLOCK_CHOICES[block](cmap)
+        blocks = (electrode_shafts(cmap) if block == DEFAULT_SCHEME
+                  else BLOCK_CHOICES[block](cmap))
         if not (ec.shape == sc.shape == (cmap.n_nodes, cmap.n_nodes)):
             raise SystemExit(f"sub-{sub}: shape mismatch EC{ec.shape} SC{sc.shape} "
                              f"nodes={cmap.n_nodes}")
         data.append({
             "subject": sub, "sc": sc, "ec": ec, "soz": soz,
             "xyz": cmap.coordinates(), "node_names": cmap.node_names,
-            "blocks": blocks, "real_data": True,
+            "blocks": blocks, "arrays": arrays, "modality": cmap.modality,
+            "real_data": True,
         })
     return data
 
@@ -201,8 +211,10 @@ def validate_machinery(seed: int) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--subjects", nargs="*", default=list(config.HYPOTHESIS_A_SUBJECTS))
-    ap.add_argument("--block", default="group", choices=sorted(BLOCK_CHOICES),
-                    help="spatial permutation block unit (HUMAN DECISION #2)")
+    ap.add_argument("--block", default=DEFAULT_SCHEME,
+                    choices=[DEFAULT_SCHEME, *sorted(BLOCK_CHOICES)],
+                    help="spatial permutation scheme; 'geometry' is the decided "
+                         "default (HUMAN DECISION #2), the others are reference arms")
     ap.add_argument("--n-perm", type=int, default=config.N_PERMUTATIONS)
     ap.add_argument("--ec-source", default="pooled", choices=sorted(EC_SOURCES),
                     help="which EC matrix feeds the test (HUMAN DECISION #4 when "
@@ -271,19 +283,28 @@ def main() -> int:
             LOG.info("                             as NOT MEASURED, not as absent")
             LOG.info("    --ec-source pooled     : 10-trial average -- the option the")
             LOG.info("                             gate declined to authorise")
-        LOG.info("")
-        LOG.info("BLOCKING -- HUMAN DECISION #2: the spatial permutation block unit.")
-        counts = _block_counts(args.subjects, root)
-        LOG.info("  blocks per subject, by scheme:")
-        LOG.info("    --block group : %s  (median %d)",
-                 counts["group"], int(np.median(counts["group"])))
-        LOG.info("    --block shaft : %s  (median %d)",
-                 counts["shaft"], int(np.median(counts["shaft"])))
-        LOG.info("  'group' collapses every grid contact into one label, leaving 1-2")
-        LOG.info("  blocks for most subjects -- a circular shift over a single block")
-        LOG.info("  admits only n distinct null configurations, which is a weak")
-        LOG.info("  permutation. 'shaft' partitions by name stem and is finer.")
-        LOG.info("  This changes the null distribution and therefore the p-value.")
+        if args.block == DEFAULT_SCHEME:
+            LOG.info("")
+            LOG.info("=== NULL SPACE under the geometry-constrained permutation ===")
+            LOG.info("(rigid translation per array; no wrap-around; count-preserving)")
+            LOG.info("%-8s %-6s %8s %10s %14s", "subject", "mod", "arrays",
+                     "SOZ nodes", "configurations")
+            weak = []
+            for d in data:
+                ns = null_space_size(d["arrays"], d["soz"])
+                total = ns["total_configurations"]
+                LOG.info("%-8s %-6s %8d %10d %14s", d["subject"], d["modality"],
+                         len(d["arrays"]), int(d["soz"].sum()),
+                         f"{total:,}" if total < 10 ** 12 else f"{total:.2e}")
+                if total < 20:
+                    weak.append((d["subject"], total, ns["per_array"]))
+            if weak:
+                LOG.warning("  subjects with a nearly degenerate null space:")
+                for sub, total, per in weak:
+                    tight = {k: v for k, v in per.items()
+                             if v["n_translations"] <= 2 and v["n_soz"] > 0}
+                    LOG.warning("    sub-%s: %d configuration(s); constrained arrays "
+                                "%s", sub, total, tight)
         LOG.info("")
         LOG.info("To execute the confirmatory run:")
         LOG.info("    python scripts/04_hypothesis_A.py --go --block <group|shaft>")
