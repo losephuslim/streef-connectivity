@@ -43,9 +43,15 @@ def setup_logging(name: str, preserve: bool = False) -> logging.Logger:
     logger.addHandler(stream)
 
     if preserve:
+        # Never clobber a preserved log. Two runs can share a timestamp to the
+        # second, so fall through to a counter rather than crashing on collision.
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         path = LOGS / f"{name}_{stamp}.log"
-        mode = "x"          # refuse to clobber, rather than silently append
+        n = 1
+        while path.exists() and path.stat().st_size > 0:
+            path = LOGS / f"{name}_{stamp}_{n}.log"
+            n += 1
+        mode = "w"
     else:
         path, mode = LOGS / f"{name}.log", "w"
     fh = logging.FileHandler(path, mode=mode, encoding="utf-8")

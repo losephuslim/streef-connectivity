@@ -158,47 +158,77 @@ def source_purity_table(subjects, root) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _synthetic_cohort(p_out, p_in, seed, n_subjects=6, n_units=40):
+    """A directional table with the REAL structure.
+
+    One stimulus pair carries one SOZ label. Direction i->j comes from a pure
+    pair containing i; direction j->i from a *different* pair containing j.
+    An earlier fixture put both labels on a single pair -- impossible in the
+    data -- and so validated BUG-C-001 instead of catching it.
+    """
+    r = np.random.default_rng(seed)
+    rows = []
+    for s in range(n_subjects):
+        for u in range(n_units):
+            i, j = f"S{s}i{u}", f"S{s}j{u}"          # i in SOZ, j outside
+            rows.append({"subject": f"S{s}", "run": "0", "pair": f"{i}-{i}b",
+                         "site": "", "polarity": "", "source_a": i,
+                         "source_b": f"{i}b", "target": j, "source_pure": True,
+                         "source_soz": True, "target_soz": False,
+                         "sc_a_target": 1, "sc_b_target": 0,
+                         "detected": r.random() < p_out,
+                         "n1_amplitude_uv": np.nan, "n1_latency_ms": np.nan})
+            rows.append({"subject": f"S{s}", "run": "0", "pair": f"{j}-{j}b",
+                         "site": "", "polarity": "", "source_a": j,
+                         "source_b": f"{j}b", "target": i, "source_pure": True,
+                         "source_soz": False, "target_soz": True,
+                         "sc_a_target": 1, "sc_b_target": 0,
+                         "detected": r.random() < p_in,
+                         "n1_amplitude_uv": np.nan, "n1_latency_ms": np.nan})
+    return pd.DataFrame(rows)
+
+
 def validate_machinery() -> dict:
-    """Synthetic checks: recover a planted outflow bias, stay null under symmetry."""
+    """Synthetic checks: recover a planted bias either way, stay null under symmetry."""
     LOG.info("--- synthetic validation ---")
-    rng = np.random.default_rng(0)
 
-    def cohort(p_out, p_in, seed):
-        r = np.random.default_rng(seed)
-        rows = []
-        for s in range(6):
-            for u in range(40):
-                rows += [
-                    {"subject": f"S{s}", "pair": f"P{u}", "target": f"T{u}",
-                     "source_pure": True, "source_soz": True, "target_soz": False,
-                     "detected": r.random() < p_out},
-                    {"subject": f"S{s}", "pair": f"P{u}", "target": f"T{u}",
-                     "source_pure": True, "source_soz": False, "target_soz": True,
-                     "detected": r.random() < p_in},
-                ]
-        return pd.DataFrame(rows)
+    planted = hypothesis_c_test(_synthetic_cohort(0.80, 0.30, 1))
+    inflow = hypothesis_c_test(_synthetic_cohort(0.25, 0.80, 3))
+    null = hypothesis_c_test(_synthetic_cohort(0.50, 0.50, 2))
 
-    planted = hypothesis_c_test(cohort(0.80, 0.30, 1))
-    null = hypothesis_c_test(cohort(0.50, 0.50, 2))
-    LOG.info("planted outflow bias: proportion %.3f, p=%.2e (n=%d discordant)",
+    LOG.info("units measurable both directions (planted): %d",
+             planted.get("n_both_directions", 0))
+    LOG.info("planted OUTflow bias: proportion %.3f, p=%.2e (n=%d discordant)",
              planted["proportion_outflow"], planted["binomial_p"],
              planted["n_discordant"])
+    LOG.info("planted INflow bias : proportion %.3f, p=%.2e",
+             inflow["proportion_outflow"], inflow["binomial_p"])
     LOG.info("symmetric null      : proportion %.3f, p=%.3f",
              null["proportion_outflow"], null["binomial_p"])
 
-    impure = hypothesis_c_test(pd.DataFrame([
-        {"subject": "S0", "pair": "P0", "target": "T0", "source_pure": False,
-         "source_soz": None, "target_soz": False, "detected": True}]))
-    LOG.info("mixed-source pairs excluded: %s", not impure.get("fitted"))
+    impure = _synthetic_cohort(0.80, 0.30, 4)
+    impure["source_pure"] = False
+    impure["source_soz"] = None
+    purity_ok = not hypothesis_c_test(impure).get("fitted")
+    LOG.info("mixed-source pairs excluded: %s", purity_ok)
+
+    unconnected = _synthetic_cohort(0.80, 0.30, 5)
+    unconnected["sc_a_target"] = 0
+    sc_ok = not hypothesis_c_test(unconnected).get("fitted")
+    LOG.info("SC=0 links excluded: %s", sc_ok)
 
     return {
-        "planted_proportion": planted["proportion_outflow"],
-        "planted_p": planted["binomial_p"],
+        "n_both_directions_synthetic": planted.get("n_both_directions", 0),
+        "planted_outflow_proportion": planted["proportion_outflow"],
+        "planted_outflow_p": planted["binomial_p"],
+        "planted_inflow_proportion": inflow["proportion_outflow"],
         "null_proportion": null["proportion_outflow"],
         "null_p": null["binomial_p"],
-        "purity_rule_enforced": not impure.get("fitted"),
-        "passed": (planted["binomial_p"] < 0.01 and null["binomial_p"] > 0.05
-                   and not impure.get("fitted")),
+        "purity_rule_enforced": purity_ok,
+        "sc_rule_enforced": sc_ok,
+        "passed": (planted["binomial_p"] < 0.01 and inflow["binomial_p"] < 0.01
+                   and inflow["proportion_outflow"] < 0.4
+                   and null["binomial_p"] > 0.05 and purity_ok and sc_ok),
     }
 
 

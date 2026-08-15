@@ -345,12 +345,41 @@ from 9 subjects rather than 11.
 
 Logs preserved under `results/logs/04_hypothesis_A_*Z.log`.
 
-### Hypothesis C
+### Hypothesis C (confirmatory run executed 2026-08-15)
 
-**PENDING CONFIRMATORY RUN.** Implemented, unit-tested, and synthetic-validated
-(recovers a planted outflow bias, null under symmetry, purity rule enforced). The
-directional asymmetry distribution has **not been computed** — the code refuses to
-compute it on real data without explicit authorisation.
+Primary input: polarity-concordant EC. Unit: the electrode pair (i,j), whose two
+directions are measured by two *different* pure stimulus pairs.
+
+| | value | verdict |
+|---|---|---|
+| electrode pairs measurable in both directions | 839 | — |
+| direction-discordant pairs | 184 (9 subjects) | — |
+| outflow (SOZ → non-SOZ) | 126 / 184 = **0.685** | — |
+| **GLMM, intercept with patient random effect (primary)** | **0.583, CI95 [0.479, 0.681]** | **does not exclude 0.5** |
+| exact binomial, pairs pooled across patients (supplementary) | p = 5.9e-07, CI95 [0.612, 0.751] | ignores patient clustering |
+
+**C is negative under its pre-registered test.** The frozen plan §3-C names the
+binomial GLMM `outflow ~ 1 + (1|patient)` as the test and the intercept exceeding
+50% as the criterion. Its interval includes 0.5.
+
+The pooled binomial looks decisive and is not: it treats 184 pairs as 184
+independent observations when they come from 9 patients, and sub-01 alone supplies
+about half the measurable pairs. This is the same failure mode the primary test for
+A was designed to avoid.
+
+Within the claim boundary fixed in advance: *SPES-derived directional asymmetry was
+not shown to align with the SOZ → non-SOZ orientation.* Not: *seizures flow outward
+from the SOZ.*
+
+Two components specified in the frozen plan are **not yet implemented**: the
+within-patient permutation reported alongside, and the 0-SOZ discordance baseline.
+The result above is therefore incomplete relative to the plan.
+
+A first C run on 2026-08-15 computed nothing (`p=nan`) due to a unit-definition
+bug; it is documented as BUG-C-001 in `docs/DECISIONS.md`, its outputs and log are
+preserved, and no directional result was observed before the fix.
+
+Logs preserved under `results/logs/05_hypothesis_C_*Z.log`.
 
 ---
 

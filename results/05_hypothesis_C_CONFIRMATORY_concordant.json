@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "timestamp_utc": "2026-08-15T12:16:55+00:00",
-    "git_commit": "239bafa7d38547ade2df34b674eda27d908236d3-dirty",
+    "timestamp_utc": "2026-08-15T12:29:41+00:00",
+    "git_commit": "409497b6615a44646fb674d4d5887a382bddf995-dirty",
     "streef_version": "0.1.0",
     "python": "3.13.9",
     "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
@@ -19,9 +19,26 @@
   "role": "PRIMARY CONFIRMATORY",
   "ec_source": "concordant",
   "result": {
-    "fitted": false,
-    "reason": "no discordant pairs",
-    "n_both_directions": 0
+    "n_both_directions": 839,
+    "n_discordant": 184,
+    "n_outflow": 126,
+    "proportion_outflow": 0.6847826086956522,
+    "binomial_p": 5.903861923086409e-07,
+    "binomial_ci95": [
+      0.6123450213782259,
+      0.7511507533790294
+    ],
+    "n_subjects": 9,
+    "glmm": {
+      "intercept_log_odds": 0.3361417235080052,
+      "se": 0.21481293383998992,
+      "proportion": 0.5832529980730609,
+      "ci95_proportion": [
+        0.47878982951295335,
+        0.6807400977792718
+      ]
+    },
+    "fitted": true
   },
   "confirmatory_executed": true,
   "interpretation_boundary": "Positive means: SPES-derived directional response asymmetry aligns with the SOZ -> non-SOZ orientation. It does NOT mean seizures flow outward from the SOZ."
