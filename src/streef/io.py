@@ -26,7 +26,7 @@ class DatasetError(RuntimeError):
     """Raised when the dataset is missing, incomplete, or internally inconsistent.
 
     Always an error, never a warning: a half-found dataset silently analysed is
-    worse than a crash (CLAUDE.md 개정 2, silent-failure ban).
+    worse than a crash: this package never warns and continues.
     """
 
 

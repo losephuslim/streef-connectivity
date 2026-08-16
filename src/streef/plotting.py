@@ -123,7 +123,7 @@ def plot_artifact_window(waveform: np.ndarray, outdir: Path,
                          name="05_stim_artifact.png", title="") -> Path:
     """The 0-9 ms exclusion window, drawn on the waveform it protects.
 
-    The frozen plan (D4) does not interpolate or subtract the artefact -- it
+    The pipeline does not interpolate or subtract the artefact -- it
     refuses to look inside 0-9 ms, and the detector's search window starts at
     sample offset 20 (9.77 ms). Early responses below ~9 ms are given up, and
     that concession is visible here rather than buried in a constant.
@@ -176,8 +176,8 @@ def plot_polarity_comparison(avg_a: np.ndarray, avg_b: np.ndarray, outdir: Path,
                              name="07_polarity_comparison.png", title="") -> Path:
     """The two polarities of one electrode pair, averaged within polarity.
 
-    This is the picture behind the κ gate: the frozen plan refuses to pool ten
-    trials until these two are shown to agree.
+    This is the picture behind the between-polarity κ reported as measurement QC:
+    the two polarities are averaged separately so their agreement is measurable.
     """
     t = _epoch_times_ms()
     fig, ax = plt.subplots(figsize=(8, 4))

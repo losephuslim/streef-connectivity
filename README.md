@@ -195,18 +195,69 @@ was visually curated and ours is raw detector output.
 
 ## Repository structure
 
-```
-src/streef/          io  raw_reader  channel_mapping  events  preprocessing
-                     ccep  pipeline  reliability  network  expression  plotting  config
-scripts/             00_jelsma_reproduction   01_validate_data   02_run_sub01
-                     03_hypothesis_B (measurement QC)   06_structural_expression
-                     run_all_preconfirmatory
-tests/               reader  channel_mapping  timing  epoching  ccep
-                     network  expression  statistics   synth_brainvision.py
-docs/                methods  DECISIONS  AUTO-DECISIONS  analysis plans
-                     prior-analysis-2026-08/   (see below)
-audit/  figures/  results/
-```
+Every file, and what it is for.
+
+### `src/streef/` — the library
+
+| module | responsibility |
+|---|---|
+| `config.py` | every fixed constant, each traced to the paper, the authors' code, or BIDS metadata |
+| `io.py` | dataset discovery, BIDS layout, MNE as the canonical reader |
+| `raw_reader.py` | a minimal independent BrainVision reader, existing **only** to cross-check MNE |
+| `channel_mapping.py` | the vhdr → channels.tsv → `ch_select` identity chain; name-based, hard errors only |
+| `events.py` | SPES timing from integer samples, polarity, trial inclusion and exclusion reasons |
+| `preprocessing.py` | epoching, signal QC, the adjusted common average reference |
+| `ccep.py` | `peakfinder` port, N1 detection, EC matrix construction |
+| `pipeline.py` | per-run orchestration: raw file in, detections out. No per-subject code paths |
+| `reliability.py` | measurement repeatability, reported as QC |
+| `network.py` | Stage 0: Jaccard, expected Jaccard, degree, betweenness, group model |
+| `expression.py` | Stages 2–3: per-patient `P(EC\|SC)` contrasts, distance stratification |
+| `plotting.py` | QC and result figures |
+
+### `scripts/` — the runnable analysis, in order
+
+| script | what it does |
+|---|---|
+| `00_reproduce_jelsma.py` | Stage 0: reproduce the published paper from its own derivatives |
+| `01_validate_data.py` | header, reader, channel-mapping and event validation across all 18 runs |
+| `02_build_ccep_sub01.py` | Stage 1: full raw → CCEP → N1 chain on one subject, with QC figures |
+| `03_measurement_qc.py` | cohort preprocessing + measurement repeatability |
+| `04_structural_expression.py` | Stages 2–3: the primary result and the SOZ comparison |
+| `run_all.py` | runs the above in order |
+| `_bootstrap.py` | shared import path, logging, and run manifests (git commit, versions, timestamp) |
+
+### `tests/` — 102 tests
+
+| file | what it guards |
+|---|---|
+| `synth_brainvision.py` | generates the synthetic BrainVision suite (not a test itself) |
+| `test_reader.py` | byte-level sample access; includes the must-fail corruption case |
+| `test_channel_mapping.py` | the three-tier identity chain, separately from reader validation |
+| `test_timing.py` | the 2048 Hz convention and every window offset |
+| `test_epoching.py` | boundary handling, artefact exclusion, adjusted CAR |
+| `test_ccep.py` | `peakfinder`, N1 detection against planted synthetic responses |
+| `test_network.py` | Stage 0 formulas, and reproduction of the published Jaccard values |
+| `test_expression.py` | Stages 2–3, including a guard that the unit of analysis stays the patient |
+| `conftest.py` | fixtures; dataset-backed tests skip cleanly without `STREEF_ROOT` |
+
+### `docs/`
+
+| file | contents |
+|---|---|
+| `RESULTS.md` | every result with its method context, limitations and claim boundaries; readable standalone |
+| `methods.md` | implementation-level description of each pipeline stage |
+| `implementation-notes.md` | judgement calls where the paper or code was ambiguous, with the reason and the possible consequence of each |
+
+### `figures/`, `results/`
+
+Committed outputs, so the repository can be read without downloading 45 GB.
+`results/cohort/` and `results/logs/` are regenerable and therefore ignored.
+
+### `archive/`
+
+The previous, superseded analysis and the pre-registration trail behind it.
+Not needed to run or understand anything above — see
+[`archive/README.md`](archive/README.md).
 
 ## Installation and data
 
@@ -229,7 +280,7 @@ pytest tests -q
 ```
 
 ```bash
-python scripts/00_jelsma_reproduction.py
+python scripts/00_reproduce_jelsma.py
 ```
 
 ```bash
@@ -237,15 +288,15 @@ python scripts/01_validate_data.py
 ```
 
 ```bash
-python scripts/02_run_sub01.py
+python scripts/02_build_ccep_sub01.py
 ```
 
 ```bash
-python scripts/03_hypothesis_B.py
+python scripts/03_measurement_qc.py
 ```
 
 ```bash
-python scripts/06_structural_expression.py
+python scripts/04_structural_expression.py
 ```
 
 `--ec-source recomputed` runs Stages 2 and 3 on the EC this pipeline derives from
@@ -293,7 +344,7 @@ connections matter clinically.*
 
 ## A previous, more elaborate version of this project
 
-`docs/prior-analysis-2026-08/` holds a completed pre-registered analysis that
+`archive/prior-analysis/` holds a completed pre-registered analysis that
 asked a different question: whether, **among** structurally connected pairs, SOZ
 involvement further raised the response rate, plus a directional variant. Both
 were negative (spatially constrained permutation p = 0.152; directional GLMM
@@ -323,5 +374,5 @@ above, and re-running a superseded analysis to see whether its answer changes is
 exactly the practice its pre-registration existed to prevent. The defect is
 recorded here so nobody reads those numbers as final.
 
-Full record: `docs/DECISIONS.md` (D-001 to D-003, BUG-C-001) and
-`docs/AUTO-DECISIONS.md`.
+Full record: `archive/planning/DECISIONS.md` (D-001 to D-003, BUG-C-001) and
+`docs/implementation-notes.md`.

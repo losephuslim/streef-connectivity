@@ -123,9 +123,9 @@ def epoch_qc(epochs: EpochSet) -> pd.DataFrame:
     """Per-trial, per-channel sanity checks. Structural problems raise; the rest
     are reported so the exclusion bookkeeping stays visible.
 
-    No new scientific exclusion threshold is invented here. ``flat`` and
-    ``extreme`` are *reported*, not acted on -- the only amplitude criterion the
-    frozen plan authorises is the detector's own saturation cut at 3000 µV.
+    No new exclusion threshold is invented here. ``flat`` and ``extreme`` are
+    *reported*, not acted on -- the only amplitude criterion in the pipeline is
+    the detector's own saturation cut at 3000 µV.
     """
     d = epochs.data
     if d.ndim != 3 or d.shape[2] != config.EPOCH_N_SAMPLES:
@@ -272,7 +272,7 @@ def average_by(epochs: EpochSet, keys: list[str]) -> tuple[np.ndarray, pd.DataFr
     """Average trials within each group of ``keys``.
 
     Returns ``(n_groups, n_nodes, 8192)`` and a group table. Used two ways:
-    ``keys=['site']`` gives the polarity-separated averages the frozen plan wants,
+    ``keys=['site']`` gives polarity-separated averages, used for measurement QC;
     ``keys=['pair']`` gives the pooled 10-trial average the original pipeline used.
     """
     stacks, rows = [], []

@@ -271,8 +271,8 @@ def spatial_groups(cmap: ChannelMap) -> np.ndarray:
     """Electrode group label per analysis node (grid / strip / shaft name).
 
     Used as the block unit for the spatially-constrained permutation. The choice
-    of block definition is HUMAN DECISION #2 -- this function only supplies the
-    grouping recorded in ``electrodes.tsv``.
+    Used only by the archived analysis; this function supplies the grouping
+    recorded in ``electrodes.tsv``.
     """
     groups = cmap.notes["groups"]
     if any(pd.isna(g) for g in groups):

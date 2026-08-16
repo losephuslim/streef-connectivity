@@ -269,7 +269,7 @@ by hand. The threshold's provenance was also never recorded — the only 0.6 in 
 frozen plan is the inter-reviewer agreement figure quoted for manual CCEP
 labelling, which suggests but does not document the intent.
 
-**Source:** `docs/prior-analysis-2026-08/`; frozen plan D5.
+**Source:** `archive/prior-analysis/`; frozen plan D5.
 
 **Possible consequence:** κ = 0.580 is still reported prominently as a limit on
 resolvable effect size. Nothing is hidden; it simply no longer forks the pipeline.

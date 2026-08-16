@@ -20,7 +20,7 @@ reprocessing so the B statistics can be re-derived without re-reading 45 GB.
 
 Usage::
 
-    python scripts/03_hypothesis_B.py [--subjects 01 ...] [--reuse]
+    python scripts/03_measurement_qc.py [--subjects 01 ...] [--reuse]
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ from streef.reliability import (
     within_polarity_repeatability,
 )
 
-LOG = setup_logging("03_hypothesis_B")
+LOG = setup_logging("03_measurement_qc")
 COHORT = RESULTS / "cohort"
 
 
@@ -227,11 +227,11 @@ def main() -> int:
     else:
         LOG.info("not fitted: %s", model.get("reason"))
 
-    figdir = FIGURES / "hypothesis_B"
+    figdir = FIGURES / "qc"
     fig = plotting.plot_reliability(responsive, agreement, figdir)
 
     payload = {
-        "provenance": provenance({"script": "03_hypothesis_B"}),
+        "provenance": provenance({"script": "03_measurement_qc"}),
         "subjects": args.subjects,
         "n_scored_cells": int(len(scored)),
         "n_detected": int(scored["detected"].sum()),
@@ -253,7 +253,7 @@ def main() -> int:
         "ec_vs_published": RESULTS / "03_ec_vs_published.csv",
         "figure": str(fig),
     }
-    write_json(payload, RESULTS / "03_hypothesis_B.json")
+    write_json(payload, RESULTS / "03_measurement_qc.json")
 
     LOG.info("")
     LOG.info("MEASUREMENT QC COMPLETE. Between-polarity κ = %.3f", agreement["kappa"])

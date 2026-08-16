@@ -2,8 +2,7 @@
 
 A faithful port of the original STReEF/Jelsma detector
 (``functions/detect_n1peak_ECoG_ccep.m`` plus ``external/peakfinder.m``), because
-the frozen plan D6 names "원논문 재구현 ... N1sChecked와 동일 정의" as the primary
-detector. Reimplementing it differently would make the comparison against the
+the aim is to reproduce the authors' detector, not to invent one. Reimplementing it differently would make the comparison against the
 published ``N1sChecked`` labels meaningless.
 
 Pipeline for one (stimulus pair, response channel) waveform:
@@ -16,7 +15,7 @@ Pipeline for one (stimulus pair, response channel) waveform:
 6. reject it if positive, if ``|amp| > 3000 µV`` (saturation), or if
    ``|amp| < amplitude_thresh * sd``
 
-Step 6's threshold is the one the frozen plan pins: 2.6 for ECoG, 3.5 for SEEG.
+Step 6's threshold is modality-specific: 2.6 for ECoG, 3.5 for SEEG.
 """
 
 from __future__ import annotations
@@ -300,7 +299,7 @@ def ec_matrix_undirected(detections: pd.DataFrame, cmap: ChannelMap) -> np.ndarr
     contacts of the stimulating pair to the responding channel; the matrix is
     then symmetrised and binarised. This is exactly why the published EC cannot
     answer a directional question -- the symmetrisation throws the direction away
-    (frozen plan §7). Hypothesis C therefore rebuilds direction from raw SPES via
+    (paper section 2.5). Direction, if ever needed, must be rebuilt from raw SPES via
     :func:`ec_edges_directed`.
     """
     n = cmap.n_nodes
@@ -365,10 +364,10 @@ def ec_edges_directed(detections: pd.DataFrame, cmap: ChannelMap,
 
     The measured unit is "stimulus **pair** -> channel", never "electrode ->
     channel": bipolar SPES drives two contacts at once and there is no way to
-    attribute the response to one of them (frozen plan §7 caveat, audit).
+    attribute the response to one of them (a caveat inherent to bipolar stimulation).
 
     ``purity``: a pair is *pure* when both contacts carry the same SOZ label, and
-    only pure pairs may serve as a directional source (frozen plan C). Mixed
+    only pure pairs can define a direction relative to the SOZ boundary. Mixed
     pairs are labelled here and filtered downstream, never dropped in silence.
     """
     df = detections[detections["reason"] != "stimulated_channel"].copy()
@@ -386,7 +385,7 @@ def compare_to_published_ec(ec_ours: np.ndarray, cmap: ChannelMap) -> dict:
     """Agreement between our recomputed EC and the published derivative.
 
     Not a hypothesis test -- a pipeline check. It involves no SOZ labels and so
-    touches nothing under the blinding rule.
+    involves no SOZ labels.
     """
     published = np.asarray(cmap.notes["ec_published"]).astype(int)
     ours = np.asarray(ec_ours).astype(int)
@@ -418,7 +417,7 @@ def compare_to_n1schecked(detections: pd.DataFrame, cmap: ChannelMap,
     Reported as **agreement on the manually checked subset only**. Not
     sensitivity/specificity: only 6-21% of channel x pair cells were ever
     inspected, and inspection was concentrated on detector-positive cells, so
-    those words would encode verification bias (frozen plan D9).
+    those words would encode verification bias.
     """
     from scipy.io import loadmat
 

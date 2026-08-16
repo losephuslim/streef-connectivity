@@ -1,24 +1,26 @@
-"""Hypothesis B — is the CCEP-derived measurement itself trustworthy?
+"""Measurement quality control — how repeatable is the CCEP call?
 
-B is the precondition for A and C: if the binary "was there a CCEP" call is
-unstable across repetitions of the same stimulus, then any structure found in A
-or C is partly measurement noise wearing a hypothesis costume.
+Everything downstream rests on a binary judgement: "was there a CCEP here?" If
+that judgement is unstable across repetitions of the same stimulus, then any
+structure found later is partly measurement noise, and the size of the smallest
+resolvable effect is set here rather than by the statistics.
 
-The frozen plan splits reliability into four things, and the split matters
-because the ten pulses per electrode pair are *not* ten identical repeats -- they
-are five of one polarity and five of the other:
+Reliability splits four ways, and the split matters because the ten pulses
+delivered to an electrode pair are *not* ten identical repeats -- they are five
+of one polarity and five of the other:
 
 (i)   within-polarity repeatability   k/5 detection consistency, amplitude CV
 (ii)  between-polarity agreement      Cohen κ on the call, correlation on amplitude
 (iii) split-half correlation
-(iv)  external check                  sub-08's two runs, 22 minutes apart, 43 shared pairs
+(iv)  external check                  sub-08's two runs, 22 minutes apart
 
-(ii) is also the **polarity pooling gate**: A and C may average all ten trials
-only if κ ≥ 0.6 (frozen plan D5). Below that the plan requires switching to
-polarity-agreeing pairs only -- and choosing any *other* rule is HUMAN DECISION #4.
+These are **reported, not enforced**. An earlier version of this project used
+(ii) as a gate — clear κ ≥ 0.6 and the analysis pooled ten trials, miss it and it
+switched to a different connectivity matrix — which turned one QC number into a
+branch in the science and then needed hand arbitration when κ landed at 0.580.
+See :func:`polarity_gate` and ``archive/prior-analysis/``.
 
-Nothing here uses SOZ labels. The reliability × SOZ relationship is under the
-blinding rule and is not computed anywhere in this module.
+Nothing here uses SOZ labels.
 """
 
 from __future__ import annotations
@@ -261,7 +263,7 @@ def test_retest(avg_detections: pd.DataFrame, subject: str = "08") -> dict:
 def reliability_model(repeat: pd.DataFrame, cmap_by_subject: dict) -> dict:
     """Frozen descriptive model: ``reliability ~ mean amplitude + log(distance) + (1|patient)``.
 
-    No SOZ term -- B is a SOZ-independent measurement audit (frozen plan §3-B).
+    No SOZ term: this is a SOZ-independent measurement audit.
 
     Falsification criterion, fixed in advance: if the residual between-pair
     variance is essentially zero once amplitude and distance are in (ICC < 0.1),

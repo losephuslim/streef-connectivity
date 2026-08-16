@@ -20,7 +20,7 @@ reported as a primary result.
 
 Usage::
 
-    python scripts/06_structural_expression.py [--ec-source published|recomputed]
+    python scripts/04_structural_expression.py [--ec-source published|recomputed]
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from streef import config, expression
 from streef.channel_mapping import build_channel_map, load_sc
 from streef.io import dataset_root, find_runs
 
-LOG = setup_logging("06_structural_expression")
+LOG = setup_logging("04_structural_expression")
 COHORT = RESULTS / "cohort"
 
 
@@ -56,7 +56,7 @@ def load_pairs(subjects, root, ec_source: str) -> pd.DataFrame:
         else:
             path = COHORT / f"sub-{sub}_ec_concordant.csv"
             if not path.is_file():
-                raise SystemExit(f"missing {path}; run scripts/03_hypothesis_B.py")
+                raise SystemExit(f"missing {path}; run scripts/03_measurement_qc.py")
             ec = np.atleast_2d(np.loadtxt(path, delimiter=",", dtype=int))
         parts.append(expression.pair_table(sc, ec, cmap.soz_mask(),
                                            cmap.coordinates(), cmap.node_names, sub))
@@ -164,7 +164,7 @@ def main() -> int:
     for f in figs:
         LOG.info("figure: %s", f)
 
-    write_json({"provenance": provenance({"script": "06_structural_expression",
+    write_json({"provenance": provenance({"script": "04_structural_expression",
                                           "ec_source": args.ec_source}),
                 "stage2": {"summary": s2,
                            "median_distance_sc1_mm": float(med1),
@@ -174,7 +174,7 @@ def main() -> int:
                            "distance_bands": strat3.to_dict("records")},
                 "soz_vs_overall": {k: v for k, v in cmp.items() if k != "table"},
                 "figures": [str(f) for f in figs]},
-               RESULTS / f"06_structural_expression_{args.ec_source}.json")
+               RESULTS / f"04_structural_expression_{args.ec_source}.json")
     return 0
 
 

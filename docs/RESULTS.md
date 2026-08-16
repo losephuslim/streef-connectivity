@@ -1,7 +1,7 @@
 # STReEF — results summary (self-contained handoff)
 
 Status: analysis complete, 2026-08-16. All numbers below are computed, not
-estimated. Code: 120 passing tests. Data is not redistributed.
+estimated. Code: 102 passing tests. Data is not redistributed.
 
 ---
 
@@ -326,13 +326,13 @@ prevent.
 ```
 pip install -r requirements.txt
 export STREEF_ROOT=/path/to/ds005448
-pytest tests -q                                    # 120 tests
-python scripts/00_jelsma_reproduction.py           # Stage 0
+pytest tests -q                                    # 102 tests
+python scripts/00_reproduce_jelsma.py           # Stage 0
 python scripts/01_validate_data.py                 # pipeline validation
-python scripts/02_run_sub01.py                     # Stage 1 + QC figures
-python scripts/03_hypothesis_B.py                  # cohort + measurement QC
-python scripts/06_structural_expression.py         # Stages 2 & 3
-python scripts/06_structural_expression.py --ec-source recomputed   # replication
+python scripts/02_build_ccep_sub01.py                     # Stage 1 + QC figures
+python scripts/03_measurement_qc.py                  # cohort + measurement QC
+python scripts/04_structural_expression.py         # Stages 2 & 3
+python scripts/04_structural_expression.py --ec-source recomputed   # replication
 ```
 
 Environment: Python 3.13, MNE 1.12.1, NumPy 2.4, SciPy 1.17, pandas 3.0,

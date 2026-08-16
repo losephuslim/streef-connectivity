@@ -19,7 +19,7 @@ van Blooijs (2025), *NeuroImage: Reports* 5(3):100274.
 
 Usage::
 
-    python scripts/00_jelsma_reproduction.py
+    python scripts/00_reproduce_jelsma.py
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from streef import config, network
 from streef.channel_mapping import build_channel_map, load_sc
 from streef.io import dataset_root, find_runs
 
-LOG = setup_logging("00_jelsma_reproduction")
+LOG = setup_logging("00_reproduce_jelsma")
 
 TARGETS = {
     "median_jaccard": 0.25,
@@ -168,7 +168,7 @@ def main() -> int:
     LOG.info("")
     LOG.info("figure: %s", fig)
 
-    write_json({"provenance": provenance({"script": "00_jelsma_reproduction"}),
+    write_json({"provenance": provenance({"script": "00_reproduce_jelsma"}),
                 "targets": TARGETS,
                 "observed": {
                     "median_jaccard": float(ji.median()),
@@ -185,7 +185,7 @@ def main() -> int:
                         ("fitted", "params", "pvalues", "n_nodes", "n_subjects")},
                 },
                 "figure": str(fig)},
-               RESULTS / "00_jelsma_reproduction.json")
+               RESULTS / "00_reproduce_jelsma.json")
     return 0
 
 

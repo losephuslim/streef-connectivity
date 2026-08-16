@@ -9,7 +9,7 @@ would defeat the point of the confirmatory STOP.
 
 Usage::
 
-    python scripts/run_all_preconfirmatory.py [--reuse] [--quick]
+    python scripts/run_all.py [--reuse] [--quick]
 """
 
 from __future__ import annotations
@@ -25,12 +25,12 @@ sys.path.insert(0, str(REPO / "src"))
 
 from _bootstrap import RESULTS, provenance, setup_logging, write_json  # noqa: E402
 
-LOG = setup_logging("run_all_preconfirmatory")
+LOG = setup_logging("run_all")
 
 STAGES = [
     ("validate data", "01_validate_data.py", []),
-    ("sub-01 end-to-end", "02_run_sub01.py", []),
-    ("cohort + hypothesis B", "03_hypothesis_B.py", []),
+    ("sub-01 end-to-end", "02_build_ccep_sub01.py", []),
+    ("cohort + hypothesis B", "03_measurement_qc.py", []),
 ]
 
 
@@ -47,7 +47,7 @@ def main() -> int:
         cmd = [sys.executable, str(REPO / "scripts" / script), *extra]
         if args.quick and script == "01_validate_data.py":
             cmd.append("--quick")
-        if args.reuse and script == "03_hypothesis_B.py":
+        if args.reuse and script == "03_measurement_qc.py":
             cmd.append("--reuse")
 
         LOG.info("")
@@ -64,9 +64,9 @@ def main() -> int:
                  "OK" if proc.returncode == 0 else "FAILED", elapsed)
         if proc.returncode != 0:
             LOG.error("stopping: %s failed", script)
-            write_json({"provenance": provenance({"script": "run_all_preconfirmatory"}),
+            write_json({"provenance": provenance({"script": "run_all"}),
                         "stages": results, "completed": False},
-                       RESULTS / "run_all_preconfirmatory.json")
+                       RESULTS / "run_all.json")
             return proc.returncode
 
     LOG.info("")
@@ -79,10 +79,10 @@ def main() -> int:
     LOG.info("    python scripts/05_hypothesis_C.py        # readiness report")
     LOG.info("    python scripts/05_hypothesis_C.py --go   # confirmatory (user only)")
 
-    write_json({"provenance": provenance({"script": "run_all_preconfirmatory"}),
+    write_json({"provenance": provenance({"script": "run_all"}),
                 "stages": results, "completed": True,
                 "hypotheses_A_C": "NOT RUN -- require explicit user GO"},
-               RESULTS / "run_all_preconfirmatory.json")
+               RESULTS / "run_all.json")
     return 0
 
 

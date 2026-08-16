@@ -12,7 +12,7 @@ observations, not 20,000 — edges within a patient share electrodes, share a
 brain, and share whatever went right or wrong that day. Pooling them produces
 p-values that describe a patient, not a population. That mistake is what an
 earlier version of this project made twice, and it is documented in
-``docs/prior-analysis-2026-08/``.
+``archive/prior-analysis/``.
 
 So the statistics are deliberately small: a per-patient difference, a count of
 how many patients show it, and a sign test on 13 numbers.

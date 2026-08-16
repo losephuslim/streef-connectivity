@@ -1,10 +1,13 @@
 """Frozen constants and sample-index conventions.
 
 Every number in this module is traceable to one of:
-  [PLAN]  docs/analysis-plan-v0.2-FROZEN.md
-  [ORIG]  github.com/UMCU-EpiLAB/umcuEpi_CCEP_DTI (original STReEF/Jelsma pipeline)
+  [PAPER] Jelsma et al. 2025, NeuroImage: Reports 5(3):100274
+  [ORIG]  github.com/UMCU-EpiLAB/umcuEpi_CCEP_DTI (the authors' code)
   [BIDS]  the dataset's own metadata
-Nothing here may be changed after seeing confirmatory results (CLAUDE.md 개정 2, rule 10).
+  [PLAN]  archive/planning/ -- the superseded pre-registered analysis
+
+Constants tagged [PLAN] alone are used only by the archived analysis and are
+kept so that it remains runnable.
 
 --------------------------------------------------------------------------------
 THE SAMPLING-RATE TRAP
@@ -13,7 +16,7 @@ The BrainVision header stores ``SamplingInterval=4.882812e+02`` µs, which is
 488.28125 truncated at 7 digits. Inverting it gives 2048.0002097152214 Hz, and
 that is what MNE reports as ``raw.info['sfreq']``. The dataset's own
 ``ieeg.json`` says 2048, and ``events.tsv`` satisfies ``onset * 2048 ==
-sample_start`` exactly (audit/RESULTS-2026-08-14.md, max error 0.000000 sample).
+sample_start`` exactly (verified across all 18 runs; see archive/audit/).
 
 Therefore: FS = 2048 exactly, all windows are integer sample offsets, and
 ``sample_start`` is never recomputed from seconds. Using MNE's sfreq to convert
@@ -56,10 +59,9 @@ REREF_VARPRIO_OFFSETS = (-1023, -205)   # tt > -0.5 & tt < -0.1
 REREF_VARCCEP_OFFSETS = (21, 204)       # find(tt>0.01,1) .. find(tt<0.1,1,'last')
 
 # ---------------------------------------------------------------- detector ---
-# [ORIG] scripts/STReEF01_preprocessCCEP.m dispatches on channel type. The frozen
-# plan's "2.6 x baseline SD" is the ECoG arm; its qualifier "N1sChecked와 동일
-# 정의" is what pins the SEEG arm, and the published SEEG derivatives do carry
-# amplitude_thresh = 3.5 (verified for sub-06/09/13). See docs/AUTO-DECISIONS.md.
+# [PAPER] section 2.5 / [ORIG] STReEF01_preprocessCCEP.m dispatches on channel
+# type: ECoG 2.6 x baseline SD, SEEG 3.5 x. Verified against the published
+# derivatives for sub-06/09/13. See docs/implementation-notes.md.
 # ``bipolar``: SEEG accepts a negative OR positive early sharp potential;
 # ECoG accepts negative only (Jelsma et al. 2025 §2.5, and the two detector
 # functions in the original repository).

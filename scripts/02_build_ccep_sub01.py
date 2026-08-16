@@ -12,7 +12,7 @@ analyses, with a mandatory leave-sub-01-out sensitivity arm.
 
 Usage::
 
-    python scripts/02_run_sub01.py [--subject 01] [--max-pairs N]
+    python scripts/02_build_ccep_sub01.py [--subject 01] [--max-pairs N]
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from streef.channel_mapping import build_channel_map
 from streef.io import dataset_root, find_runs, read_segment_uv
 from streef.pipeline import build_ec, process_run
 
-LOG = setup_logging("02_run_sub01")
+LOG = setup_logging("02_build_ccep_sub01")
 
 
 def main() -> int:
@@ -119,7 +119,7 @@ def main() -> int:
         LOG.info("wrote %d QC figures to %s", len(figures), figdir)
 
     payload = {
-        "provenance": provenance({"script": "02_run_sub01", "subject": args.subject}),
+        "provenance": provenance({"script": "02_build_ccep_sub01", "subject": args.subject}),
         "run": paths.label,
         "modality": cmap.modality,
         "channel_chain": {"vhdr": cmap.n_vhdr,

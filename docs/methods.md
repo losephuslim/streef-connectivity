@@ -241,7 +241,7 @@ without an explicit unblind flag. Synthetic cohorts are exempt — there is noth
 to peek at.
 
 `scripts/04_hypothesis_A.py` and `scripts/05_hypothesis_C.py` stop before the
-answer unless given `--go`, and `run_all_preconfirmatory.py` never invokes them.
+answer unless given `--go`, and `run_all.py` never invokes them.
 
 ## 15. Stage 0 — network metrics (`streef.network`)
 

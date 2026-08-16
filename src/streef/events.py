@@ -6,9 +6,9 @@ teeth.
 
 Polarity lives in the *order* of ``electrical_stimulation_site``: ``T01-T02`` and
 ``T02-T01`` are the same electrode pair stimulated with opposite polarity, five
-trials each. The original pipeline sorts the pair and pools all ten; the frozen
-plan (D5) keeps them apart until the κ ≥ 0.6 gate says otherwise, so this module
-preserves both the ordered site and the unordered pair.
+trials each. The original pipeline sorts the pair and pools all ten; this module
+preserves both the ordered site and the unordered pair, so that between-polarity
+agreement can be measured as a quality-control statistic.
 """
 
 from __future__ import annotations
@@ -205,7 +205,7 @@ def classify_trials(events: list[StimEvent], n_samples: int,
                     artefacts: list[dict]) -> pd.DataFrame:
     """Decide inclusion for every stimulation trial, with a reason for each exclusion.
 
-    Two exclusion rules, both from the frozen plan D3:
+    Two exclusion rules:
 
     ``boundary``
         The [-2, +2] s epoch would run off either end of the recording. Real:
@@ -214,7 +214,7 @@ def classify_trials(events: list[StimEvent], n_samples: int,
     ``artefact_overlap``
         The epoch overlaps an annotated all-channel artefact. Overlap is judged
         against the whole epoch, the literal reading of "artefact 겹침 trial 제외"
-        following "에폭 [-2, +2 s]" (see docs/AUTO-DECISIONS.md).
+        following the epoch definition (see docs/implementation-notes.md).
 
     Channel-specific artefacts do not exclude the trial; they are recorded in
     ``artefact_channels`` so the epoch builder can NaN those channels only.

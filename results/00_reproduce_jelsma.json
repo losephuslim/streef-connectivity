@@ -1,0 +1,90 @@
+{
+  "provenance": {
+    "timestamp_utc": "2026-08-16T02:01:07+00:00",
+    "git_commit": "d40974815d7dd78f5b65f21d50ee163336f1f68d-dirty",
+    "streef_version": "1.0.0",
+    "python": "3.13.9",
+    "executable": "C:\\Users\\USER\\mne-python\\1.12.1_0\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "mne": "1.12.1",
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "pandas": "3.0.2"
+    },
+    "streef_root": "C:\\Users\\문서\\2026\\BCI\\ECOG DATA\\07.STReEF",
+    "script": "00_reproduce_jelsma"
+  },
+  "targets": {
+    "median_jaccard": 0.25,
+    "median_jaccard_iqr": [
+      0.2,
+      0.29
+    ],
+    "median_expected_jaccard": 0.1,
+    "median_expected_jaccard_iqr": [
+      0.07,
+      0.17
+    ],
+    "n_degree_positive": 9,
+    "n_patients": 13,
+    "group_beta": 0.13,
+    "group_ci95": [
+      0.04,
+      0.21
+    ],
+    "group_t": 2.79,
+    "group_df": 852,
+    "group_p": 0.0054
+  },
+  "observed": {
+    "median_jaccard": 0.25213154689403167,
+    "iqr_jaccard": [
+      0.2134670487106017,
+      0.2841121495327103
+    ],
+    "median_expected_jaccard_paper": 0.10258602265441333,
+    "median_expected_jaccard_code": 0.10090039589391445,
+    "n_jaccard_above_chance": 13,
+    "n_degree_positive_significant": 10,
+    "n_betweenness_positive_significant": 3,
+    "group_model": {
+      "fitted": true,
+      "metric": "degree",
+      "formula": "degree_sc ~ degree_ec + node_proximity + (1|subject)",
+      "n_nodes": 857,
+      "n_subjects": 13,
+      "icc": 0.3724662918106192,
+      "beta": 0.11890596328796083,
+      "se": 0.0462147806257533,
+      "ci95": [
+        0.028324993261484355,
+        0.2094869333144373
+      ],
+      "t": 2.5728990093204116,
+      "p": 0.010085063103227461
+    },
+    "group_model_with_soz_vea": {
+      "fitted": true,
+      "n_nodes": 857,
+      "n_subjects": 13,
+      "params": {
+        "Intercept": 16.54763742447577,
+        "soz[T.True]": -1.0148647777871005,
+        "degree_ec": 0.11711236518762937,
+        "node_proximity": -0.18847642335677256,
+        "vea": 0.034387132508401586,
+        "Group Var": 0.6902911191438974
+      },
+      "pvalues": {
+        "Intercept": 4.188450120238126e-05,
+        "soz[T.True]": 0.3187357901182133,
+        "degree_ec": 0.011357544150518378,
+        "node_proximity": 0.00028331583849136924,
+        "vea": 0.32621511612097176,
+        "Group Var": 0.019549908752100116
+      }
+    }
+  },
+  "figure": "C:\\Users\\USER\\Documents\\BCI\\streef-connectivity\\figures\\stage0\\fig1_jelsma_reproduction.png"
+}

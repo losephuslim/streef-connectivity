@@ -141,7 +141,7 @@ class BrainVisionStream:
         """Samples ``[start, stop)`` as ``(n_samples, n_channels)`` in µV.
 
         Out-of-range requests raise. They are never padded and never clipped:
-        a silently shortened epoch is a wrong epoch (CLAUDE.md 개정 2).
+        a silently shortened epoch is a wrong epoch.
         """
         if stop <= start:
             raise ValueError(f"empty segment requested: [{start}, {stop})")
